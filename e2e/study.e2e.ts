@@ -201,7 +201,13 @@ test('Daily edits a bundled word and keeps it deleted after reload',async({page}
   await daily.click();
   const card=page.locator('.browse-card').filter({has:page.getByRole('button',{name:'立ち食い',exact:true})});
   await card.getByRole('button',{name:'Edit',exact:true}).click();
-  await page.getByLabel('Meaning',{exact:true}).fill('standing up to eat');
+  const editor=page.getByRole('form',{name:'Edit Daily word'});
+  await expect(editor).toBeFocused();
+  const meaning=editor.getByLabel('Meaning',{exact:true});
+  expect(await meaning.evaluate(input=>parseFloat(getComputedStyle(input).fontSize))).toBeGreaterThanOrEqual(16);
+  await expect(meaning).toHaveCSS('user-select','text');
+  await expect(card).toHaveCSS('user-select','none');
+  await meaning.fill('standing up to eat');
   await page.getByRole('button',{name:'Save changes'}).click();
   await expect(card.getByText('standing up to eat')).toBeVisible();
   await page.reload();

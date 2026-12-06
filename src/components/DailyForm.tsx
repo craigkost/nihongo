@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import {isKana} from 'wanakana';
 import {displayForm,normalize} from '../lib/answer';
 import type {DailyEntry,Example,Registry,Word} from '../lib/data';
@@ -7,6 +7,12 @@ export function DailyForm({registry,onAdd,close,editing,onDelete}:{registry:Regi
   const [query,setQuery]=useState(editing?.word.e??''),[reading,setReading]=useState(editing?.word.r??''),[meaning,setMeaning]=useState(editing?.word.m??'');
   const [sentence,setSentence]=useState(editing?.example?.jp??''),[translation,setTranslation]=useState(editing?.example?.en??'');
   const [manual,setManual]=useState(!!editing),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const form=useRef<HTMLFormElement>(null);
+  useLayoutEffect(()=>{
+    if (!editing) return;
+    form.current?.scrollIntoView({block:'start'});
+    form.current?.focus({preventScroll:true});
+  },[editing]);
   const expression=query.trim(),search=normalize(expression);
   const matches=search?[...registry.words.values()].filter(word=>normalize(displayForm(word.e))===search||normalize(displayForm(word.r))===search).slice(0,8):[];
 
@@ -37,8 +43,8 @@ export function DailyForm({registry,onAdd,close,editing,onDelete}:{registry:Regi
     void add(existing?{id:existing.id}:{id,word:{id,e:expression,r,m:meaning.trim()},example});
   }
 
-  return <form className="daily-form" onSubmit={event=>{event.preventDefault();if(manual&&!busy) create();}}>
-    <label>Word<input autoFocus value={query} onChange={event=>{setQuery(event.target.value);if(!editing) setManual(false);setError('');}} placeholder="e.g. 立ち食い" disabled={busy}/></label>
+  return <form ref={form} tabIndex={editing?-1:undefined} aria-label={editing?'Edit Daily word':'Add Daily word'} className="daily-form" onSubmit={event=>{event.preventDefault();if(manual&&!busy) create();}}>
+    <label>Word<input autoFocus={!editing} value={query} onChange={event=>{setQuery(event.target.value);if(!editing) setManual(false);setError('');}} placeholder="e.g. 立ち食い" disabled={busy}/></label>
     {!manual&&matches.map(word=><button className="daily-match" type="button" key={word.id} disabled={busy} onClick={()=>void add({id:word.id})}>
       <span lang="ja">{displayForm(word.e)} · {displayForm(word.r)}</span><small>{word.m}</small>
     </button>)}

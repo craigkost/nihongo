@@ -16,7 +16,10 @@
 }
 *,*::before,*::after {box-sizing:border-box}
 body {margin:0;background:var(--bg);color:var(--text)}
-button,input,select {font:inherit;color:inherit}
+button,input,select,textarea {font:inherit;color:inherit}
+.app {-webkit-user-select:none;user-select:none}
+.app :is(input,textarea,[contenteditable="true"]) {-webkit-user-select:text;user-select:text}
+button,input,select,textarea {touch-action:manipulation}
 button {
   min-height:40px;padding:8px 13px;background:var(--panel);border:1px solid var(--border);border-radius:8px;
   display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;
@@ -151,7 +154,7 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .filter-line>span {flex:0 0 48px;color:var(--muted);font-size:.84rem}
 .filter-line .chips {gap:3px}
 .deck-filters {min-width:0}
-.daily-form {display:grid;gap:8px;max-width:440px}
+.daily-form {display:grid;gap:8px;max-width:440px;scroll-margin-top:calc(12px + var(--safe-top))}
 .daily-form label {display:grid;gap:3px;font-size:.88rem}
 .daily-match {justify-content:space-between;text-align:left}
 .filter-line .pill {padding:4px 5px;min-width:32px;font-size:.8rem;border-radius:8px;white-space:nowrap}
@@ -299,6 +302,7 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
   .dashboard-grid {grid-template-columns:1fr}
 }
 @media(max-width:560px) {
+  input,select,textarea {font-size:max(16px,1rem)}
   .app-header {border:0}
   .header-inner {padding:0}
   .brand {display:none}
