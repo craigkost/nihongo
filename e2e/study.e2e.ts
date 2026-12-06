@@ -274,3 +274,32 @@ test('Browse highlights the indexed inflection and links to Tatoeba',async({page
   await expect(answer).toContainText('I just made it under the wire.');
   await expect(answer.getByRole('link',{name:/^JP/})).toHaveAttribute('href','https://tatoeba.org/en/sentences/show/225775');
 });
+
+test('Browse marks known words and advances through the selected level',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
+  await page.locator('.deck-filters').first().getByRole('button',{name:'N5',exact:true}).click();
+  await page.getByRole('button',{name:'Not known',exact:true}).click();
+  const words=page.locator('.browse-card .text-open');
+  const first=await words.nth(0).textContent();
+  const second=await words.nth(1).textContent();
+  const third=await words.nth(2).textContent();
+  expect(first).toBeTruthy();
+  expect(second).toBeTruthy();
+  expect(third).toBeTruthy();
+  await words.first().click();
+  const viewer=page.getByRole('dialog',{name:'Word viewer'});
+  const stage=viewer.locator('.viewer-card:not([inert]) .word-stage');
+  await expect(stage).toHaveText(first!);
+  await viewer.getByRole('button',{name:'I know this'}).click();
+  await expect(stage).toHaveText(second!);
+  await viewer.getByRole('button',{name:'I know this'}).click();
+  await expect(stage).toHaveText(third!);
+  await viewer.getByRole('button',{name:'Close word viewer'}).click();
+  await expect(words.first()).toHaveText(third!);
+  await expect(page.locator('.result-count')).toContainText('2 of 718 known in N5');
+  const items=await readStore(page,'items');
+  expect(items).toHaveLength(2);
+  expect(items.every(item=>item.status==='known'&&item.level===5)).toBe(true);
+  expect(await readStore(page,'cards')).toHaveLength(0);
+});

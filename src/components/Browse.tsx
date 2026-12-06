@@ -13,10 +13,11 @@ import {DailyForm} from './DailyForm';
 import type {DashboardData} from './Home';
 
 type Entry={word:Word;level:number;example?:Example};
-type Filter='All'|'New'|'Learning'|'Known';
-const filters:Filter[]=['All','New','Learning','Known'];
+type Filter='All'|'Not known'|'New'|'Learning'|'Known';
+const filters:Filter[]=['All','Not known','New','Learning','Known'];
 const labels={queued:'Up next',learning:'Learning',known:'Known'} as const;
 function statusMatches(item:Item|undefined,filter:Filter) {
+  if (filter==='Not known') return item?.status!=='known';
   return filter==='All'||(filter==='New'?(!item||item.status==='queued'):item?.status===filter.toLowerCase());
 }
 
@@ -58,7 +59,7 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
     void operation().catch(failure=>setError(String(failure)));
   }
   function filterReset(action:()=>void) {action();setPage(60);}
-  function foot(entry:Entry) {
+  function foot(entry:Entry,showKnownAction=true) {
     const item=data.items.get(entry.word.id);
     const daily=dailyIds.has(entry.word.id);
     return <Foot item={item} level={deckLevel&&!daily?0:entry.level} daily={daily} due={dueByItem.get(entry.word.id)}
@@ -68,8 +69,13 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
         await introduceWord(entry.word.id,entry.level,daily?'new':item?.byEar?'byEar':'new',undefined,entry.word.e);
         if (daily) studyWord(entry.word.id);
       })}
-      known={()=>apply(()=>markKnown(entry.word.id,entry.level))} reset={()=>apply(()=>resetItem(entry.word.id))}/>;
+      known={showKnownAction?()=>apply(()=>markKnown(entry.word.id,entry.level)):undefined} reset={()=>apply(()=>resetItem(entry.word.id))}/>;
   }
+  const levelProgress=useMemo(()=>{
+    if (!deckLevel) return undefined;
+    const list=registry.lists[5-deckLevel].filter(word=>isStudyable(word,settings));
+    return {total:list.length,known:list.filter(word=>data.items.get(word.id)?.status==='known').length};
+  },[deckLevel,registry,settings,data.items]);
   const count=tab==='words'?words.length:grammar.length;
   return <main className="page browse-page">
     <section className="panel browse-controls"><div className="segmented browse-tabs">{(['words','grammar'] as const).map(value=><button key={value} aria-pressed={tab===value} onClick={()=>filterReset(()=>{setTab(value);setQuery('');})}>{value==='words'?'Words':'Grammar'}</button>)}</div>
@@ -79,7 +85,7 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
           <button className="pill" key={item.id} aria-pressed={deck===item.id} onClick={()=>filterReset(()=>{setDeck(item.id);setEditing(undefined);})}>{item.name}</button>):
           [0,...LEVELS].map(level=><button className="pill" key={level} aria-pressed={grammarLevel===level} onClick={()=>filterReset(()=>setGrammarLevel(level))}>{level?'N'+level:'All'}</button>)}
       </div></div>
-      <div className="filter-line"><span>Status</span><div className="chips">{filters.map(value=><button className="pill" key={value} aria-pressed={filter===value} onClick={()=>filterReset(()=>setFilter(value))}>{value}</button>)}</div></div>
+      <div className="filter-line"><span>Status</span><div className="chips deck-filters">{filters.map(value=><button className="pill" key={value} aria-pressed={filter===value} onClick={()=>filterReset(()=>setFilter(value))}>{value}</button>)}</div></div>
     </section>
     {tab==='words'&&deckData&&custom&&<section className="panel custom-deck"><h2>{deckData.name}</h2><p>{deckData.description}</p>{/^https?:\/\//.test(deckData.source)&&<a href={deckData.source} target="_blank" rel="noreferrer">Source <ExternalLink size={14}/></a>}
       <p className="muted">{custom.total} words · {custom.known} already known · {custom.learning} learning · {custom.total-custom.known-custom.learning} new</p>
@@ -99,7 +105,9 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
         setEditing(undefined);
       }}}/>}
     {error&&<p role="alert">{error}</p>}
-    <p className="result-count">{count.toLocaleString()} {tab==='words'?(count===1?'word':'words'):(count===1?'grammar point':'grammar points')}</p>
+    <p className="result-count">{count.toLocaleString()} {tab==='words'?(count===1?'word':'words'):(count===1?'grammar point':'grammar points')}
+      {tab==='words'&&levelProgress&&<> · {levelProgress.known.toLocaleString()} of {levelProgress.total.toLocaleString()} known in N{deckLevel}</>}
+    </p>
     <div className="browse-grid">{tab==='words'?words.slice(0,page).map(entry=><article className="panel browse-card" key={entry.word.id}
       onClick={event=>{if (!isControl(event.target)) setViewer({entries:words,first:entry});}}>
       <button className="text-open" onClick={()=>setViewer({entries:words,first:entry})} lang="ja">{displayForm(entry.word.e)}</button>
@@ -114,41 +122,52 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
       })}</div>
     {!count&&<div className="panel empty">No matches. Try a different search or filter.</div>}
     {count>page&&<button className="show-more" onClick={()=>setPage(page+60)}>Show more</button>}
-    {viewer&&<Viewer entries={viewer.entries} first={viewer.first} settings={settings} update={update} close={()=>setViewer(undefined)} foot={foot} onKanji={onKanji}/>}
+    {viewer&&<Viewer entries={viewer.entries} first={viewer.first} settings={settings} update={update} close={()=>setViewer(undefined)} foot={entry=>foot(entry,false)} items={data.items} onKanji={onKanji}/>}
   </main>;
 }
-function Foot({item,level,daily,due,addDaily,edit,learn,known,reset}:{item?:Item;level:number;daily?:boolean;due?:Date;addDaily?:()=>void;edit?:()=>void;learn?:()=>void;known:()=>void;reset:()=>void}) {
+function Foot({item,level,daily,due,addDaily,edit,learn,known,reset}:{item?:Item;level:number;daily?:boolean;due?:Date;addDaily?:()=>void;edit?:()=>void;learn?:()=>void;known?:()=>void;reset:()=>void}) {
   return <div className="word-foot"><div className="chips"><Tag tone={item?.status==='known'?'green':item?.status==='learning'?'accent':item?.status==='queued'?'purple':'neutral'}>{item?labels[item.status]:'New'}</Tag>
     {!!level&&<Tag>N{level}</Tag>}{daily&&<Tag tone="purple">Daily</Tag>}{due&&<small>{+due<=Date.now()?'due now':'due '+formatInterval(due)}</small>}</div>
     <div>{edit&&<button onClick={edit}>Edit</button>}{addDaily&&<button onClick={addDaily}><Plus size={14}/> Add to Daily</button>}
       {learn&&item?.status!=='learning'&&<button onClick={learn}><Sparkles size={14}/> {daily?(item?.status==='known'?'Put back into review':'Study now'):'Learn'}</button>}
-      {item?.status!=='known'&&<button onClick={known}><CheckCheck size={15}/> Known</button>}{item&&<button aria-label="Reset progress" onClick={reset}><RotateCcw size={15}/></button>}</div>
+      {known&&item?.status!=='known'&&<button onClick={known}><CheckCheck size={15}/> Known</button>}{item&&<button aria-label="Reset progress" onClick={reset}><RotateCcw size={15}/></button>}</div>
   </div>;
 }
 const viewerGap=10;
 const viewerTransitionMs=220;
 
-function Viewer({entries,first,settings,update,close,foot,onKanji}:{
-  entries:Entry[];first:Entry;settings:Settings;update:(patch:Partial<Settings>)=>void;close:()=>void;foot:(entry:Entry)=>React.ReactNode;onKanji:OpenKanji;
+function Viewer({entries,first,settings,update,close,foot,items,onKanji}:{
+  entries:Entry[];first:Entry;settings:Settings;update:(patch:Partial<Settings>)=>void;close:()=>void;foot:(entry:Entry)=>React.ReactNode;items:Map<string,Item>;onKanji:OpenKanji;
 }) {
   const [order,setOrder]=useState(()=>settings.browseShuffle?shuffledFrom(entries,first):entries);
   const [index,setIndex]=useState(()=>settings.browseShuffle?0:entries.indexOf(first)),[shown,setShown]=useState(false);
   const [dx,setDx]=useState(0),[moving,setMoving]=useState(false),[dragging,setDragging]=useState(false);
   const gesture=useRef<{x:number;y:number;at:number;id:number;axis?:'x'|'y'}|null>(null),lastDrag=useRef(-Infinity),locked=useRef(false);
   const stack=useRef<HTMLDivElement>(null);
-  const entry=order[index],visible=!settings.browseQuiz||shown;
+  const [error,setError]=useState('');
+  const entry=order[index],known=items.get(entry.word.id)?.status==='known';
+  const hasNext=index+1<order.length;
   useScrollLock();
-  async function move(delta:number) {
-    if (locked.current) return;
-    if (!order[index+delta]) {setDx(0);return;}
+  async function move(delta:number,mark=false) {
+    if (locked.current||gesture.current) return;
+    const next=order[index+delta];
+    if (!next&&!mark) {setDx(0);return;}
     locked.current=true;
-    const width=stack.current?.getBoundingClientRect().width;
-    if (width&&!reducedMotion()) {
-      setMoving(true);
-      setDx(-delta*(width+viewerGap));
-      await delay(viewerTransitionMs);
+    setMoving(true);setError('');
+    try {
+      if (mark) await markKnown(entry.word.id,entry.level);
+      if (!next) {close();return;}
+      const width=stack.current?.getBoundingClientRect().width;
+      if (width&&!reducedMotion()) {
+        setDx(-delta*(width+viewerGap));
+        await delay(viewerTransitionMs);
+      }
+      setIndex(index+delta);setShown(false);
+    } catch (failure) {
+      setError(failure instanceof Error?failure.message:String(failure));
+    } finally {
+      setDx(0);setMoving(false);locked.current=false;
     }
-    setIndex(index+delta);setShown(false);setDx(0);setMoving(false);locked.current=false;
   }
   function toggleShuffle() {
     if (locked.current||gesture.current) return;
@@ -208,7 +227,14 @@ function Viewer({entries,first,settings,update,close,foot,onKanji}:{
           </div>;
         })}
       </div>
-      <footer><button className="round" disabled={moving||!index} aria-label="Previous word" onClick={()=>void move(-1)}><ChevronLeft size={20}/></button><span>{visible?'Swipe for next':''}</span><button className="round" disabled={moving||index+1===order.length} aria-label="Next word" onClick={()=>void move(1)}><ChevronRight size={20}/></button></footer>
+      {error&&<p className="viewer-error" role="alert">{error}</p>}
+      <footer>
+        <button className="round" disabled={moving||!index} aria-label="Previous word" onClick={()=>void move(-1)}><ChevronLeft size={20}/></button>
+        <button className={known?'':'primary'} disabled={moving} onClick={()=>known&&!hasNext?close():void move(1,!known)}>
+          <CheckCheck size={17}/>{known?(hasNext?'Known · Next':'Done'):'I know this'}
+        </button>
+        <button className="round" disabled={moving||!hasNext} aria-label="Next word" onClick={()=>void move(1)}><ChevronRight size={20}/></button>
+      </footer>
     </div>
   </div>;
 }
