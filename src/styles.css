@@ -149,7 +149,8 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .search input {border:0;background:transparent;width:100%;outline:none;padding-left:0;color:var(--text)}
 .filter-line {display:flex;align-items:center;gap:8px}
 .filter-line>span {flex:0 0 48px;color:var(--muted);font-size:.84rem}
-.filter-line .pill {padding:4px 11px}
+.filter-line .chips {gap:3px}
+.filter-line .pill {padding:4px 5px;min-width:32px;font-size:.8rem;border-radius:8px;white-space:nowrap}
 .result-count {font-size:.88rem;color:var(--muted);margin:14px 0 7px}
 .browse-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
 .browse-card {cursor:pointer;min-width:0}
@@ -310,7 +311,7 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
   .today-counters {margin:14px 0 15px}
   .today-counters strong {font-size:1.8rem}
   .filter-line {align-items:flex-start}
-  .filter-line>span {padding-top:9px}
+  .filter-line>span {flex-basis:40px;padding-top:9px}
   .app:not(.immersive) .toast {bottom:calc(60px + var(--safe-bottom))}
 }
 @media(prefers-reduced-motion:reduce) {

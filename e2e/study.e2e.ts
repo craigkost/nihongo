@@ -147,3 +147,16 @@ test('the caught-up screen exits from its bottom action without a top progress b
   await page.getByRole('button',{name:'Back to home'}).click();
   await expect(page.getByRole('heading',{name:'All done for today'})).toBeVisible();
 });
+
+test('mobile Browse keeps the standard deck choices on one row',async({page})=>{
+  await page.setViewportSize({width:320,height:700});
+  await page.goto('/');
+  await expect(page.getByRole('button',{name:'Kotoba SRS home'})).toBeHidden();
+  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Browse'}).click();
+  const decks=page.locator('.filter-line').first().getByRole('button');
+  await expect(decks).toHaveCount(6);
+  const rows=await decks.evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().top));
+  expect(new Set(rows).size).toBe(1);
+  await decks.filter({hasText:/^N1$/}).click();
+  await expect(decks.filter({hasText:'N1'})).toHaveAttribute('aria-pressed','true');
+});
