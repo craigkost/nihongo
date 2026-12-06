@@ -192,3 +192,28 @@ test('Daily links existing words, saves new kana words, and studies a chosen wor
   await revealType(page);
   await expect(page.locator('.word-stage')).toContainText('ぽちぽち');
 });
+
+
+test('Daily edits a bundled word and keeps it deleted after reload',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
+  const daily=page.locator('.deck-filters').getByRole('button',{name:'Daily',exact:true});
+  await daily.click();
+  const card=page.locator('.browse-card').filter({has:page.getByRole('button',{name:'立ち食い',exact:true})});
+  await card.getByRole('button',{name:'Edit',exact:true}).click();
+  await page.getByLabel('Meaning',{exact:true}).fill('standing up to eat');
+  await page.getByRole('button',{name:'Save changes'}).click();
+  await expect(card.getByText('standing up to eat')).toBeVisible();
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
+  await daily.click();
+  await expect(card.getByText('standing up to eat')).toBeVisible();
+  await card.getByRole('button',{name:'Edit',exact:true}).click();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Delete word'}).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
+  await daily.click();
+  await expect(card).toHaveCount(0);
+});

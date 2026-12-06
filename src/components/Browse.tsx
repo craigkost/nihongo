@@ -3,8 +3,8 @@ import {CheckCheck,ChevronDown,ChevronLeft,ChevronRight,ExternalLink,EyeOff,Plus
 import {toHiragana} from 'wanakana';
 import {GRAMMAR} from '../data/grammar';
 import {displayForm,normalize} from '../lib/answer';
-import {DAILY_DECK_ID,fillCloze,type Example,type Registry,type Word} from '../lib/data';
-import {saveDailyEntry,type Item,type Settings} from '../lib/db';
+import {DAILY_DECK_ID,fillCloze,isSharedDailyWord,type Example,type Registry,type Word} from '../lib/data';
+import {deleteDailyEntry,editDailyEntry,saveDailyEntry,type Item,type Settings} from '../lib/db';
 import {customProgress,isStudyable} from '../lib/queue';
 import {formatInterval,introduceWord,markKnown,resetItem} from '../lib/srs';
 import {delay,LEVELS,reducedMotion,shuffledFrom} from '../lib/util';
@@ -24,9 +24,10 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
   const [tab,setTab]=useState<'words'|'grammar'>('words'),[query,setQuery]=useState(''),[filter,setFilter]=useState<Filter>('All');
   const [deck,setDeck]=useState(settings.customDecks[0]??'jlpt-n'+settings.vocabLevel),[grammarLevel,setGrammarLevel]=useState(0);
   const [page,setPage]=useState(60),[expanded,setExpanded]=useState(''),[viewer,setViewer]=useState<{entries:Entry[];first:Entry}>();
-  const [error,setError]=useState(''),[adding,setAdding]=useState(false);
+  const [error,setError]=useState(''),[adding,setAdding]=useState(false),[editing,setEditing]=useState<Entry>();
   const deckData=registry.decks.find(candidate=>candidate.id===deck),deckLevel=deck.startsWith('jlpt-n')?Number(deck.slice(-1)):0;
   const dailyIds=useMemo(()=>new Set(registry.decks.find(candidate=>candidate.id===DAILY_DECK_ID)?.entries.map(entry=>entry.id)),[registry]);
+  const sharedEdit=!!editing&&isSharedDailyWord(registry,editing.word.id);
   const dueByItem=useMemo(()=>{
     const map=new Map<string,Date>();
     data.cards.forEach(card=>{
@@ -62,8 +63,9 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
     const daily=dailyIds.has(entry.word.id);
     return <Foot item={item} level={deckLevel&&!daily?0:entry.level} daily={daily} due={dueByItem.get(entry.word.id)}
       addDaily={daily?undefined:()=>apply(()=>saveDailyEntry({id:entry.word.id}))}
+      edit={deck===DAILY_DECK_ID?()=>{setViewer(undefined);setAdding(false);setEditing(entry);}:undefined}
       learn={()=>apply(async()=>{
-        await introduceWord(entry.word.id,entry.level,daily?'new':item?.byEar?'byEar':'new');
+        await introduceWord(entry.word.id,entry.level,daily?'new':item?.byEar?'byEar':'new',undefined,entry.word.e);
         if (daily) studyWord(entry.word.id);
       })}
       known={()=>apply(()=>markKnown(entry.word.id,entry.level))} reset={()=>apply(()=>resetItem(entry.word.id))}/>;
@@ -74,17 +76,25 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
       <label className="search"><Search size={19}/><input value={query} onChange={event=>filterReset(()=>setQuery(event.target.value))} placeholder={tab==='words'?'Search kanji, reading, or English':'Search grammar'} aria-label={tab==='words'?'Search kanji, reading, or English':'Search grammar'}/></label>
       <div className="filter-line"><span>{tab==='words'?'Deck':'Level'}</span><div className="chips deck-filters">
         {tab==='words'?[{id:'all',name:'All'},...LEVELS.map(level=>({id:'jlpt-n'+level,name:'N'+level})),...registry.decks].map(item=>
-          <button className="pill" key={item.id} aria-pressed={deck===item.id} onClick={()=>filterReset(()=>setDeck(item.id))}>{item.name}</button>):
+          <button className="pill" key={item.id} aria-pressed={deck===item.id} onClick={()=>filterReset(()=>{setDeck(item.id);setEditing(undefined);})}>{item.name}</button>):
           [0,...LEVELS].map(level=><button className="pill" key={level} aria-pressed={grammarLevel===level} onClick={()=>filterReset(()=>setGrammarLevel(level))}>{level?'N'+level:'All'}</button>)}
       </div></div>
       <div className="filter-line"><span>Status</span><div className="chips">{filters.map(value=><button className="pill" key={value} aria-pressed={filter===value} onClick={()=>filterReset(()=>setFilter(value))}>{value}</button>)}</div></div>
     </section>
     {tab==='words'&&deckData&&custom&&<section className="panel custom-deck"><h2>{deckData.name}</h2><p>{deckData.description}</p>{/^https?:\/\//.test(deckData.source)&&<a href={deckData.source} target="_blank" rel="noreferrer">Source <ExternalLink size={14}/></a>}
       <p className="muted">{custom.total} words · {custom.known} already known · {custom.learning} learning · {custom.total-custom.known-custom.learning} new</p>
-      {deck===DAILY_DECK_ID?(adding?<DailyForm registry={registry} onAdd={async entry=>{
-        await saveDailyEntry(entry);
-        setAdding(false);setQuery('');setFilter('All');
-      }} close={()=>setAdding(false)}/>:<button onClick={()=>setAdding(true)}><Plus size={16}/> Add word</button>):
+      {deck===DAILY_DECK_ID?(adding||editing?<DailyForm key={editing?.word.id??'add'} registry={registry} editing={editing}
+        onAdd={async entry=>{
+          if (editing) await editDailyEntry(entry);
+          else await saveDailyEntry(entry);
+          setAdding(false);setEditing(undefined);setQuery('');setFilter('All');
+        }} close={()=>{setAdding(false);setEditing(undefined);}}
+        onDelete={editing?{label:sharedEdit?'Remove from Daily':'Delete word',run:async()=>{
+          const name=displayForm(editing.word.e);
+          if (!window.confirm(sharedEdit?`Remove ${name} from Daily?`:`Delete ${name} from Daily and stop its reviews?`)) return;
+          await deleteDailyEntry(editing.word.id,sharedEdit);
+          setEditing(undefined);
+        }}:undefined}/>:<button onClick={()=>setAdding(true)}><Plus size={16}/> Add word</button>):
       <label className="checkbox"><input type="checkbox" checked={settings.customDecks.includes(deck)} onChange={event=>update({customDecks:event.target.checked?[...settings.customDecks,deck]:settings.customDecks.filter(id=>id!==deck)})}/>Study new words from this deck (they come before JLPT words)</label>}
     </section>}
     {error&&<p role="alert">{error}</p>}
@@ -106,10 +116,10 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
     {viewer&&<Viewer entries={viewer.entries} first={viewer.first} settings={settings} update={update} close={()=>setViewer(undefined)} foot={foot} onKanji={onKanji}/>}
   </main>;
 }
-function Foot({item,level,daily,due,addDaily,learn,known,reset}:{item?:Item;level:number;daily?:boolean;due?:Date;addDaily?:()=>void;learn?:()=>void;known:()=>void;reset:()=>void}) {
+function Foot({item,level,daily,due,addDaily,edit,learn,known,reset}:{item?:Item;level:number;daily?:boolean;due?:Date;addDaily?:()=>void;edit?:()=>void;learn?:()=>void;known:()=>void;reset:()=>void}) {
   return <div className="word-foot"><div className="chips"><Tag tone={item?.status==='known'?'green':item?.status==='learning'?'accent':item?.status==='queued'?'purple':'neutral'}>{item?labels[item.status]:'New'}</Tag>
     {!!level&&<Tag>N{level}</Tag>}{daily&&<Tag tone="purple">Daily</Tag>}{due&&<small>{+due<=Date.now()?'due now':'due '+formatInterval(due)}</small>}</div>
-    <div>{addDaily&&<button onClick={addDaily}><Plus size={14}/> Add to Daily</button>}
+    <div>{edit&&<button onClick={edit}>Edit</button>}{addDaily&&<button onClick={addDaily}><Plus size={14}/> Add to Daily</button>}
       {learn&&item?.status!=='learning'&&<button onClick={learn}><Sparkles size={14}/> {daily?(item?.status==='known'?'Put back into review':'Study now'):'Learn'}</button>}
       {item?.status!=='known'&&<button onClick={known}><CheckCheck size={15}/> Known</button>}{item&&<button aria-label="Reset progress" onClick={reset}><RotateCcw size={15}/></button>}</div>
   </div>;

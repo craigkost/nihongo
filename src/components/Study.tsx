@@ -91,7 +91,7 @@ export function Study({registry,settings,update,home,onKanji,firstWord}:{
       const point=previousStep.type==='grammar'?previousStep.value:undefined;
       const id=word?.id ?? 'g:'+point!.id;
       const previous=await db.items.get(id);
-      if (previousStep.type==='word') await introduceWord(id,previousStep.value.level,choice);
+      if (previousStep.type==='word') await introduceWord(id,previousStep.value.level,choice,undefined,previousStep.value.word.e);
       else await introduceGrammar(previousStep.value.id,previousStep.value.level,previousStep.value.examples.length,choice);
       setUndo({step:previousStep,pos:pos.current,remaining,restore:()=>undoIntroduce(id,previous)});
       if (choice!=='known') pos.current++;

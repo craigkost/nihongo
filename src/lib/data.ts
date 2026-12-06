@@ -1,6 +1,6 @@
 import {memo,LEVELS,delay} from './util';
 export interface Word {id:string;e:string;r:string;m:string}
-export interface DailyEntry {id:string;word?:Word}
+export interface DailyEntry {id:string;word?:Word;example?:Example|null;removed?:true}
 export const DAILY_DECK_ID='daily';
 export interface Example {jp:string;en:string}
 export interface Deck {id:string;name:string;description:string;source:string;createdAt:string;entries:{id:string;example?:Example}[]}
@@ -35,16 +35,34 @@ export const loadRegistry=memo(async()=>{
 });
 export type Registry=Awaited<ReturnType<typeof loadRegistry>>;
 export function withDailyEntries(registry:Registry,entries:DailyEntry[]):Registry {
-  const words=new Map(registry.words);
-  for (const entry of entries) if (entry.word&&!words.has(entry.id)) words.set(entry.id,entry.word);
+  const words=new Map(registry.words),examples=new Map(registry.examples);
   const daily=registry.decks.find(deck=>deck.id===DAILY_DECK_ID);
+  const otherDecks=registry.decks.filter(deck=>deck.id!==DAILY_DECK_ID);
   const members=new Map((daily?.entries??[]).map(entry=>[entry.id,entry]));
-  for (const entry of entries) if (words.has(entry.id)&&!members.has(entry.id)) members.set(entry.id,{id:entry.id});
+  for (const entry of entries) {
+    if (entry.removed) {
+      members.delete(entry.id);
+      if (!isSharedDailyWord(registry,entry.id)) {
+        words.delete(entry.id);
+        examples.delete(entry.id);
+      }
+      continue;
+    }
+    if (entry.word) words.set(entry.id,entry.word);
+    if (!words.has(entry.id)) continue;
+    if (entry.example) examples.set(entry.id,entry.example);
+    else if (entry.example===null) examples.delete(entry.id);
+    members.set(entry.id,{id:entry.id,example:entry.example===undefined?members.get(entry.id)?.example:entry.example??undefined});
+  }
   const deck:Deck={
     id:DAILY_DECK_ID,name:'Daily',description:'Words you want to use in daily life.',source:'',createdAt:'',
     ...daily,entries:[...members.values()],
   };
-  return {...registry,words,decks:[...registry.decks.filter(deck=>deck.id!==DAILY_DECK_ID),deck]};
+  const lists=registry.lists.map(list=>list.map(word=>words.get(word.id)??word));
+  return {...registry,words,examples,lists,decks:[...otherDecks,deck]};
+}
+export function isSharedDailyWord(registry:Registry,id:string) {
+  return registry.levels.has(id)||registry.decks.some(deck=>deck.id!==DAILY_DECK_ID&&deck.entries.some(entry=>entry.id===id));
 }
 export interface StrokeData {s:string[];n:[number,number][]}
 export class StrokeLoadError extends Error {}

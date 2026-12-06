@@ -41,17 +41,18 @@ function itemFor(id:string,type:Item['type'],level:number,choice:Choice,previous
   return {id,type,level,status:choice==='known'?'known':'learning',byEar:choice==='byEar'||previous?.byEar,
     introducedAt:choice==='known'?undefined:previous?.introducedAt ?? +now,updatedAt:+now};
 }
-export function introduceWord(id:string,level:number,choice:Choice,now=new Date()) {
+export function introduceWord(id:string,level:number,choice:Choice,now=new Date(),writtenForm=id.split('|')[0]) {
   return db.transaction('rw',db.items,db.cards,async()=>{
     const previous=await db.items.get(id);
     const item=itemFor(id,'word',level,choice,previous,now);
     await db.items.put(item);
     if (choice==='known') {await db.cards.where('itemId').equals(id).filter(card=>card.kind!=='grammar').delete();return;}
-    if (hasKanji(id.split('|')[0])) {
+    const hasWrittenKanji=hasKanji(writtenForm);
+    if (hasWrittenKanji) {
       const read=newCard('read',id,level,now,undefined,now);
       if (!await db.cards.get(read.id)) await db.cards.add(choice==='byEar'?schedule(read,3,now):read);
     }
-    const write=newCard('write',id,level,hasKanji(id.split('|')[0])?new Date(+now+DAY):now,undefined,now);
+    const write=newCard('write',id,level,hasWrittenKanji?new Date(+now+DAY):now,undefined,now);
     if (!await db.cards.get(write.id)) await db.cards.add(write);
   });
 }

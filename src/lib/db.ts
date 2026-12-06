@@ -35,13 +35,24 @@ export async function getSettings():Promise<Settings> {
   return {...defaults,...(row?.id==='settings'?row.value:{})};
 }
 export const saveSettings=(value:Settings)=>db.meta.put({id:'settings',value});
-export async function saveDailyEntry(entry:DailyEntry) {
-  await db.transaction('rw',db.meta,async()=>{
-    const row=await db.meta.get('daily');
-    const entries=row?.id==='daily'?row.value:[];
-    if (!entries.some(existing=>existing.id===entry.id)) await db.meta.put({id:'daily',value:[...entries,entry]});
-  });
+async function changeDailyEntry(entry:DailyEntry,replace:boolean) {
+  const row=await db.meta.get('daily');
+  const entries=row?.id==='daily'?row.value:[];
+  const current=entries.find(existing=>existing.id===entry.id);
+  if (replace||!current||current.removed) {
+    const updated=current?entries.map(existing=>existing.id===entry.id?entry:existing):[...entries,entry];
+    await db.meta.put({id:'daily',value:updated});
+  }
 }
+export const saveDailyEntry=(entry:DailyEntry)=>db.transaction('rw',db.meta,()=>changeDailyEntry(entry,false));
+export const editDailyEntry=(entry:DailyEntry)=>db.transaction('rw',db.meta,()=>changeDailyEntry(entry,true));
+export const deleteDailyEntry=(id:string,shared:boolean)=>db.transaction('rw',db.meta,db.cards,db.items,async()=>{
+  await changeDailyEntry({id,removed:true},true);
+  if (!shared) {
+    await db.cards.where('itemId').equals(id).filter(card=>card.kind!=='grammar').delete();
+    await db.items.delete(id);
+  }
+});
 export const tables=[db.cards,db.items,db.logs,db.meta] as const;
 export async function exportBackup() {
   return db.transaction('r',[...tables],async()=>({
@@ -62,7 +73,8 @@ export async function importBackup(raw:unknown) {
       backup.logs.some(log=>!log?.cardId||!Number.isFinite(log.at)||![1,2,3,4].includes(log.rating)) ||
       backup.meta.some(row=>!row?.value||!['settings','placement','daily'].includes(row.id)||
         (row.id==='daily'&&(!Array.isArray(row.value)||row.value.some(entry=>!entry?.id||
-          (entry.word&&(entry.word.id!==entry.id||typeof entry.word.e!=='string'||typeof entry.word.r!=='string'||typeof entry.word.m!=='string'))))))) throw new Error('Invalid backup records');
+          (entry.word&&(entry.word.id!==entry.id||typeof entry.word.e!=='string'||typeof entry.word.r!=='string'||typeof entry.word.m!=='string'))||
+          (entry.example!=null&&(typeof entry.example.jp!=='string'||typeof entry.example.en!=='string'))))))) throw new Error('Invalid backup records');
   await db.transaction('rw',[...tables],async()=>{
     await Promise.all(tables.map(table=>table.clear()));
     await Promise.all([db.cards.bulkAdd(cards),db.items.bulkAdd(backup.items),db.logs.bulkAdd(backup.logs),db.meta.bulkAdd(backup.meta)]);

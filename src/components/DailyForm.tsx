@@ -1,44 +1,58 @@
 import {useState} from 'react';
 import {isKana} from 'wanakana';
 import {displayForm,normalize} from '../lib/answer';
-import type {DailyEntry,Registry} from '../lib/data';
+import type {DailyEntry,Example,Registry,Word} from '../lib/data';
 
-export function DailyForm({registry,onAdd,close}:{registry:Registry;onAdd:(entry:DailyEntry)=>Promise<void>;close:()=>void}) {
-  const [query,setQuery]=useState(''),[reading,setReading]=useState(''),[meaning,setMeaning]=useState('');
-  const [manual,setManual]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+export function DailyForm({registry,onAdd,close,editing,onDelete}:{registry:Registry;onAdd:(entry:DailyEntry)=>Promise<void>;close:()=>void;editing?:{word:Word;example?:Example};onDelete?:{label:string;run:()=>Promise<void>}}) {
+  const [query,setQuery]=useState(editing?.word.e??''),[reading,setReading]=useState(editing?.word.r??''),[meaning,setMeaning]=useState(editing?.word.m??'');
+  const [sentence,setSentence]=useState(editing?.example?.jp??''),[translation,setTranslation]=useState(editing?.example?.en??'');
+  const [manual,setManual]=useState(!!editing),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const expression=query.trim(),search=normalize(expression);
   const matches=search?[...registry.words.values()].filter(word=>normalize(displayForm(word.e))===search||normalize(displayForm(word.r))===search).slice(0,8):[];
 
-  async function add(entry:DailyEntry) {
+  async function perform(action:()=>Promise<void>) {
     setBusy(true);setError('');
-    try {await onAdd(entry);}
+    try {await action();}
     catch(failure) {setError(String(failure));}
     finally {setBusy(false);}
   }
+  const add=(entry:DailyEntry)=>perform(()=>onAdd(entry));
   function create() {
     const r=reading.trim()||(isKana(expression)?expression:'');
-    if (!expression||expression.includes('|')||!isKana(r)||!meaning.trim()) {
+    if (!expression||expression.includes('|')||(!isKana(r)&&r!==editing?.word.r)||!meaning.trim()) {
       setError('Enter a written form, a kana reading, and a meaning.');
       return;
     }
-    const existing=[...registry.words.values()].find(word=>normalize(displayForm(word.e))===search&&normalize(displayForm(word.r))===normalize(r));
-    const id=expression+'|'+r;
-    void add(existing?{id:existing.id}:{id,word:{id,e:expression,r,m:meaning.trim()}});
+    if (!!sentence.trim()!==!!translation.trim()) {
+      setError('Enter both the example sentence and its translation, or leave both blank.');
+      return;
+    }
+    const existing=[...registry.words.values()].find(word=>word.id!==editing?.word.id&&normalize(displayForm(word.e))===search&&normalize(displayForm(word.r))===normalize(r));
+    if (editing&&existing) {
+      setError('A different entry already uses this written form and reading.');
+      return;
+    }
+    const id=editing?.word.id??expression+'|'+r;
+    const example=sentence.trim()?{jp:sentence.trim(),en:translation.trim()}:null;
+    void add(existing?{id:existing.id}:{id,word:{id,e:expression,r,m:meaning.trim()},example});
   }
 
   return <form className="daily-form" onSubmit={event=>{event.preventDefault();if(manual&&!busy) create();}}>
-    <label>Word<input autoFocus value={query} onChange={event=>{setQuery(event.target.value);setManual(false);setError('');}} placeholder="e.g. 立ち食い" disabled={busy}/></label>
+    <label>Word<input autoFocus value={query} onChange={event=>{setQuery(event.target.value);if(!editing) setManual(false);setError('');}} placeholder="e.g. 立ち食い" disabled={busy}/></label>
     {!manual&&matches.map(word=><button className="daily-match" type="button" key={word.id} disabled={busy} onClick={()=>void add({id:word.id})}>
       <span lang="ja">{displayForm(word.e)} · {displayForm(word.r)}</span><small>{word.m}</small>
     </button>)}
     {manual&&<>
       <label>Reading<input lang="ja" value={reading} onChange={event=>setReading(event.target.value)} placeholder="たちぐい" disabled={busy}/></label>
       <label>Meaning<input value={meaning} onChange={event=>setMeaning(event.target.value)} placeholder="eating while standing" disabled={busy}/></label>
+      <label>Example sentence (optional)<input lang="ja" value={sentence} onChange={event=>setSentence(event.target.value)} disabled={busy}/></label>
+      <label>English translation (optional)<input value={translation} onChange={event=>setTranslation(event.target.value)} disabled={busy}/></label>
     </>}
     {error&&<p role="alert">{error}</p>}
     <div className="button-row">
-      {manual?<button type="submit" className="primary" disabled={busy}>Save to Daily</button>:expression&&<button type="button" onClick={()=>{setReading(isKana(expression)?expression:'');setManual(true);}} disabled={busy}>Create an entry</button>}
+      {manual?<button type="submit" className="primary" disabled={busy}>{editing?'Save changes':'Save to Daily'}</button>:expression&&<button type="button" onClick={()=>{setReading(isKana(expression)?expression:'');setManual(true);}} disabled={busy}>Create an entry</button>}
       <button type="button" onClick={close} disabled={busy}>Cancel</button>
+      {onDelete&&<button className="danger" type="button" onClick={()=>void perform(onDelete.run)} disabled={busy}>{onDelete.label}</button>}
     </div>
   </form>;
 }
