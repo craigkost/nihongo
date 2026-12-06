@@ -112,6 +112,7 @@ test('Browse quiz persists and the stroke viewer fits and recovers from a failed
 });
 
 test('placement marks correct words known and puts by-ear misses first',async({page})=>{
+  await page.addInitScript(()=>{Math.random=()=>.999999;});
   await page.goto('/');
   await page.getByRole('button',{name:'Take placement check'}).click();
   await page.getByRole('button',{name:'Start',exact:true}).click();
@@ -137,4 +138,12 @@ test('placement marks correct words known and puts by-ear misses first',async({p
   await expect(page.getByText('Missed in placement · known by ear')).toBeVisible();
   const items=await readStore(page,'items');
   expect(items).toEqual(expect.arrayContaining([expect.objectContaining({status:'known'}),expect.objectContaining({status:'queued',byEar:true})]));
+});
+
+test('the caught-up screen exits from its bottom action without a top progress bar',async({page})=>{
+  await setup(page,0);
+  await expect(page.getByRole('heading',{name:"You're all caught up"})).toBeVisible();
+  await expect(page.getByRole('progressbar',{name:'Session progress'})).toHaveCount(0);
+  await page.getByRole('button',{name:'Back to home'}).click();
+  await expect(page.getByRole('heading',{name:'All done for today'})).toBeVisible();
 });

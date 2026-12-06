@@ -70,18 +70,11 @@ rt {font-size:.5em;color:var(--muted)}
 .header-inner {max-width:1144px;padding:13px 24px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand {border:0;background:transparent;text-align:left;padding:0;gap:11px}
 .brand-icon {color:white;background:var(--accent);display:grid;place-items:center;width:42px;height:42px;border-radius:11px}
-.brand strong,.brand small {display:block}
-.brand strong {font-size:1.1rem;line-height:1.15;letter-spacing:-.035em}
-.brand strong span {color:var(--accent)}
-.brand small {margin-top:3px;font-size:.72rem;font-weight:500}
 nav {display:flex;gap:4px}
 nav button {color:var(--muted);background:transparent;border-color:transparent;font-size:.9rem;padding-inline:12px}
 nav button[aria-current=page] {color:var(--accent);background:var(--accent-soft)}
 .page {max-width:1144px;margin:0 auto;padding:32px 24px 46px}
 .page.narrow {max-width:810px}
-.page-heading {display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:24px}
-.page-heading p {color:var(--muted);margin:6px 0 0}
-.page-date {white-space:nowrap;color:var(--muted);font-size:.84rem;margin-bottom:3px}
 .panel {background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px}
 .placement-banner {display:flex;align-items:center;gap:14px;min-height:92px;background:color-mix(in srgb,var(--accent-soft) 47%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 25%,var(--border));border-radius:14px;padding:16px 19px;margin-bottom:18px}
 .placement-icon {background:var(--accent-soft);color:var(--accent);width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex:none}
@@ -299,7 +292,6 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 }
 @media(max-width:700px) {
   .dashboard-grid {grid-template-columns:1fr}
-  .page-date {display:none}
 }
 @media(max-width:560px) {
   .header-inner {padding:9px 15px}
@@ -307,7 +299,6 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
   .app-header nav {position:fixed;z-index:10;bottom:0;left:0;right:0;justify-content:space-around;padding:4px 6px max(5px,var(--safe-bottom));background:color-mix(in srgb,var(--panel) 88%,transparent);border-top:1px solid var(--border);backdrop-filter:blur(12px)}
   nav button {flex:1;flex-direction:column;gap:1px;font-size:.72em;padding:4px 1px;min-height:45px}
   .page {padding:20px 13px calc(65px + var(--safe-bottom))}
-  .page-heading {margin-bottom:15px}
   .panel {padding:15px}
   .placement-banner {padding:12px;gap:9px;margin-bottom:12px}
   .placement-icon {width:36px;height:36px}

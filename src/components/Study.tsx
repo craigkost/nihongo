@@ -144,17 +144,18 @@ export function Study({registry,settings,update,home,onKanji}:{
   function end() {if (busy) return;if (events.length&&!early&&step?.type!=='done') setEarly(true);else home();}
   const doneCount=events.filter(event=>event.type==='review'||event.choice!=='known').length;
   const complete=step?.type==='done'||early;
+  const caughtUp=step?.type==='done'&&events.length===0;
   const [noAutofocus,setNoAutofocus]=useState(false);
   useEffect(()=>{setNoAutofocus(false);},[serial]);
   return <main className="study">
-    <header className="study-bar"><button className="round icon-plain" aria-label="End session" onClick={end}><X size={22}/></button>
+    {!caughtUp&&<header className="study-bar"><button className="round icon-plain" aria-label="End session" onClick={end}><X size={22}/></button>
       <Progress label="Session progress" value={complete?1:doneCount+remaining?doneCount/(doneCount+remaining):0}/>
       {!complete&&step?.type==='review'&&<div className="segmented modes">
         <button aria-label="Type mode" title="Type mode: type the answer" aria-pressed={settings.answerMode==='type'} onClick={()=>{setNoAutofocus(true);setRestored(undefined);update({answerMode:'type'});}}><Keyboard size={18}/></button>
         <button aria-label="Speed mode" title="Speed mode: say it, swipe to grade" aria-pressed={settings.answerMode==='speed'} onClick={()=>{setNoAutofocus(true);setRestored(undefined);update({answerMode:'speed'});}}><Zap size={18}/></button>
       </div>}
       {!complete&&<button className={'round icon-plain'+(!undo?' invisible':'')} aria-label="Undo" disabled={!undo||busy} onClick={revert}><Undo2 size={21}/></button>}
-    </header>
+    </header>}
     {notice&&!complete&&<div className="notice"><CalendarClock size={16}/>{notice}</div>}
     {failure&&<div className="notice" role="alert">{failure} <button onClick={()=>run(advance)}>Try again</button></div>}
     {complete?<Summary events={events} duration={Date.now()-started.current} early={early} next={step?.type==='done'?step.next:undefined}

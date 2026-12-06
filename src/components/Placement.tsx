@@ -50,7 +50,7 @@ export function Placement({registry,study,reload}:{registry:Registry;study:()=>v
     finally {setSaving(false);}
   }
   const missed=levels.reduce((sum,row)=>sum+row.tested-row.read,0),ear=levels.reduce((sum,row)=>sum+row.byEar,0);
-  return <main className="page narrow"><div className="page-heading"><div><h1>Placement check</h1><p>Find the right level for your reading practice.</p></div></div>
+  return <main className="page narrow">
     {phase==='intro'&&<section className="panel placement-intro"><div className="placement-icon"><ClipboardCheck/></div>
       <p>Read 12 random words per level, starting at N5. If you can't read a word, you'll hear it and say whether you know it by ear. The check stops when a level drops below 60%.</p>
       <ul><li>Words you read correctly are marked <b>known</b> and skipped.</li><li>Missed words move to the <b>front of your queue</b>.</li><li>You'll start at the easiest level where you read less than 85%.</li></ul>

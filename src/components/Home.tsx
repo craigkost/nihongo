@@ -33,7 +33,6 @@ export function Home({registry,data,settings,study,placement,dismiss,browse}:{
     {title:'Grammar',rows:progress.grammar,icon:BookText,note:settings.grammarLevel===5?'New points from N5':`New points from N5 to N${settings.grammarLevel}`},
   ];
   return <main className="page dashboard">
-    <div className="page-heading"><div><h1>Dashboard</h1><p>Your Japanese reading and writing practice.</p></div><span className="page-date">{now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</span></div>
     {!settings.placementDone&&<section className="placement-banner">
       <div className="placement-icon"><ClipboardCheck size={23}/></div>
       <div className="placement-copy"><h2>Start with a placement check</h2><p>A few minutes of reading tests finds the right JLPT level, so you don't have to drill words you can already read.</p></div>

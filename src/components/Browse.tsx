@@ -63,7 +63,6 @@ export function Browse({registry,settings,data,update,onKanji}:{registry:Registr
   }
   const count=tab==='words'?words.length:grammar.length;
   return <main className="page browse-page">
-    <div className="page-heading"><div><h1>Browse</h1><p>Explore vocabulary and grammar across the JLPT levels.</p></div></div>
     <section className="panel browse-controls"><div className="segmented browse-tabs">{(['words','grammar'] as const).map(value=><button key={value} aria-pressed={tab===value} onClick={()=>filterReset(()=>{setTab(value);setQuery('');})}>{value==='words'?'Words':'Grammar'}</button>)}</div>
       <label className="search"><Search size={19}/><input value={query} onChange={event=>filterReset(()=>setQuery(event.target.value))} placeholder={tab==='words'?'Search kanji, reading, or English':'Search grammar'} aria-label={tab==='words'?'Search kanji, reading, or English':'Search grammar'}/></label>
       <div className="filter-line"><span>{tab==='words'?'Deck':'Level'}</span><div className="chips">

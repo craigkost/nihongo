@@ -30,7 +30,7 @@ export function Settings({value,update,reload,placement}:{
   function count(key:'newWordsPerDay'|'newGrammarPerDay',max:number) {
     return <input type="number" min={0} max={max} value={value[key]} onChange={event=>update({[key]:Math.floor(Math.max(0,Math.min(max,+event.target.value)))})}/>;
   }
-  return <main className="page narrow"><div className="page-heading"><div><h1>Settings</h1><p>Set your study pace and manage your progress.</p></div></div>
+  return <main className="page narrow">
     <div className="panel settings">
       <Section icon={<Sun size={18}/>} title="Appearance"><div className="segmented theme-options">{themes.map(({id,label,icon:Icon})=><button key={id} aria-pressed={value.theme===id} onClick={()=>update({theme:id})}><Icon size={17}/>{label}</button>)}</div><p className="muted">Auto follows your phone's light/dark setting.</p></Section>
       <Section icon={<BookOpen size={18}/>} title="Study">
