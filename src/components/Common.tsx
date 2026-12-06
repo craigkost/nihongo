@@ -1,0 +1,93 @@
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {Volume2} from 'lucide-react';
+import {bind,unbind} from 'wanakana';
+import {displayForm,hasKanji} from '../lib/answer';
+import {furigana} from '../lib/furigana';
+import {findHighlight} from '../lib/highlight';
+import {speak} from '../lib/tts';
+import type {Example,Word} from '../lib/data';
+import {LEVELS} from '../lib/util';
+
+export const isControl=(target:EventTarget|null)=>target instanceof Element&&!!target.closest('button,a,input,select,textarea,label');
+export function useKeys(handler:(event:KeyboardEvent)=>void) {
+  useEffect(()=>{
+    document.addEventListener('keydown',handler);
+    return ()=>document.removeEventListener('keydown',handler);
+  },[handler]);
+}
+let scrollLocks=0;
+let originalOverflow='';
+export function useScrollLock() {
+  useEffect(()=>{
+    if (scrollLocks++===0) {originalOverflow=document.body.style.overflow;document.body.style.overflow='hidden';}
+    return ()=>{if (--scrollLocks===0) document.body.style.overflow=originalOverflow;};
+  },[]);
+}
+export function Audio({text,small=false}:{text:string;small?:boolean}) {
+  const [playing,setPlaying]=useState(false);
+  return <button className={'round audio'+(small?' small':'')+(playing?' playing':'')} type="button" aria-label={'Play audio for '+text}
+    onClick={event=>{event.stopPropagation();speak(text,status=>setPlaying(status==='Speaking now…'));}}><Volume2 size={small?16:19}/></button>;
+}
+export function Progress({value,label='Progress'}:{value:number;label?:string}) {
+  return <div className="progress" role="progressbar" aria-label={label} aria-valuenow={Math.round(value*100)}><span style={{width:100*value+'%'}}/></div>;
+}
+export function Tag({children,tone='accent'}:{children:ReactNode;tone?:string}) {
+  return <span className={'tag '+tone}>{children}</span>;
+}
+export function LevelSelect({value,onChange,recommended}:{value:number;onChange:(level:number)=>void;recommended?:number}) {
+  return <select value={value} onChange={event=>onChange(+event.target.value)}>{LEVELS.map(level=><option key={level} value={level}>N{level}{level===recommended?' (recommended)':''}</option>)}</select>;
+}
+export function AnswerInput({kana,autoFocus,placeholder,onSubmit,action='Check',emptyAction='Show'}:{
+  kana:boolean;autoFocus:boolean;placeholder:string;onSubmit:(value:string)=>void;action?:string;emptyAction?:string;
+}) {
+  const input=useRef<HTMLInputElement>(null), composing=useRef(false);
+  const [empty,setEmpty]=useState(true);
+  useEffect(()=>{
+    const element=input.current;
+    if (!element) return;
+    if (kana) bind(element,{IMEMode:true});
+    if (autoFocus) {
+      if (matchMedia('(pointer:fine)').matches) element.focus({preventScroll:true});
+      else if (document.activeElement?.tagName==='INPUT') element.focus({preventScroll:true});
+    }
+    return ()=>{if (kana) unbind(element);};
+  },[kana,autoFocus]);
+  return <form className="input-row" onSubmit={event=>{
+    event.preventDefault();
+    if (!composing.current) onSubmit(input.current?.value ?? '');
+  }}>
+    <input ref={input} aria-label={placeholder} placeholder={placeholder} autoCapitalize="off" autoComplete="off" spellCheck={false}
+      onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;setEmpty(!input.current?.value.trim());}}
+      onInput={()=>setEmpty(!input.current?.value.trim())}
+      onKeyDown={event=>{if (event.key==='Enter'&&(event.nativeEvent.isComposing||event.keyCode===229)) event.preventDefault();}}/>
+    <button className="primary">{empty?emptyAction:action}</button>
+  </form>;
+}
+export interface KanjiTarget {expression:string;reading:string;index:number}
+export type OpenKanji=(target:KanjiTarget)=>void;
+export function Japanese({expression,reading='',onKanji,ruby=false}:{expression:string;reading?:string;onKanji?:OpenKanji;ruby?:boolean}) {
+  const display=displayForm(expression);
+  let index=0;
+  const runs=ruby?furigana(expression,reading):[{text:display,rt:undefined}];
+  return <span lang="ja">{runs.map(({text,rt},run)=>{
+    const content=[...text].map(ch=>{
+      const at=index++;
+      return onKanji&&hasKanji(ch)?<button className="inline-kanji" type="button" key={at} aria-label={'Stroke order for '+ch}
+        onClick={event=>{event.stopPropagation();onKanji({expression:display,reading:displayForm(reading),index:at});}}>{ch}</button>:ch;
+    });
+    return rt?<ruby key={run}>{content}<rt>{rt}</rt></ruby>:<span key={run}>{content}</span>;
+  })}</span>;
+}
+export function ExampleBox({example,word}:{example:Example;word?:Word}) {
+  const highlight=word?findHighlight(example.jp,word.e,word.r):null;
+  return <div className="example"><div className="example-line"><span lang="ja">{highlight?<>{example.jp.slice(0,highlight[0])}<strong>{example.jp.slice(...highlight)}</strong>{example.jp.slice(highlight[1])}</>:example.jp}</span><Audio text={example.jp} small/></div><small>{example.en}</small></div>;
+}
+export function WordAnswer({word,example,compact=false}:{word:Word;example?:Example;compact?:boolean}) {
+  const e=displayForm(word.e),r=displayForm(word.r);
+  return <div className={'word-answer'+(compact?' compact':'')}>
+    <div className="reading"><span lang="ja">{e===r?'':r}</span><Audio text={r||e} small={compact}/></div>
+    {!compact&&<div className="divider"/>}
+    <div className="meaning">{word.m.split(/(\([^()]+\))/).map((part,index)=>part.startsWith('(')?<small key={index}>{part}</small>:part)}</div>
+    {example&&<ExampleBox example={example} word={word}/>}
+  </div>;
+}

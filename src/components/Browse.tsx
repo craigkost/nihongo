@@ -1,0 +1,174 @@
+import {useMemo,useRef,useState,type PointerEvent as ReactPointerEvent} from 'react';
+import {CheckCheck,ChevronDown,ChevronLeft,ChevronRight,ExternalLink,EyeOff,RotateCcw,Search,Shuffle,Sparkles,X} from 'lucide-react';
+import {toHiragana} from 'wanakana';
+import {GRAMMAR} from '../data/grammar';
+import {displayForm,normalize} from '../lib/answer';
+import {fillCloze,type Example,type Registry,type Word} from '../lib/data';
+import type {Item,Settings} from '../lib/db';
+import {customProgress,isStudyable} from '../lib/queue';
+import {formatInterval,introduceWord,markKnown,resetItem} from '../lib/srs';
+import {delay,LEVELS,reducedMotion,shuffledFrom} from '../lib/util';
+import {ExampleBox,isControl,Japanese,Tag,useKeys,useScrollLock,WordAnswer,type OpenKanji} from './Common';
+import type {DashboardData} from './Home';
+
+type Entry={word:Word;level:number;example?:Example};
+type Filter='All'|'New'|'Learning'|'Known';
+const filters:Filter[]=['All','New','Learning','Known'];
+const labels={queued:'Up next',learning:'Learning',known:'Known'} as const;
+function statusMatches(item:Item|undefined,filter:Filter) {
+  return filter==='All'||(filter==='New'?(!item||item.status==='queued'):item?.status===filter.toLowerCase());
+}
+
+export function Browse({registry,settings,data,update,onKanji}:{registry:Registry;settings:Settings;data:DashboardData;update:(patch:Partial<Settings>)=>void;onKanji:OpenKanji}) {
+  const [tab,setTab]=useState<'words'|'grammar'>('words'),[query,setQuery]=useState(''),[filter,setFilter]=useState<Filter>('All');
+  const [deck,setDeck]=useState(settings.customDecks[0]??'jlpt-n'+settings.vocabLevel),[grammarLevel,setGrammarLevel]=useState(0);
+  const [page,setPage]=useState(60),[expanded,setExpanded]=useState(''),[viewer,setViewer]=useState<{entries:Entry[];first:Entry}>();
+  const [error,setError]=useState('');
+  const deckData=registry.decks.find(candidate=>candidate.id===deck),deckLevel=deck.startsWith('jlpt-n')?Number(deck.slice(-1)):0;
+  const dueByItem=useMemo(()=>{
+    const map=new Map<string,Date>();
+    data.cards.forEach(card=>{
+      const id=card.kind==='grammar'?'g:'+card.itemId:card.itemId;
+      if (!map.has(id)) map.set(id,card.due);
+    });
+    return map;
+  },[data.cards]);
+  const words=useMemo(()=>{
+    const input=query.trim().toLowerCase(), kana=normalize(toHiragana(input));
+    let chosen:Entry[];
+    const entry=(word:Word,example?:Example)=>({word,level:registry.levels.get(word.id)??0,example:example??registry.examples.get(word.id)});
+    if (deckData) chosen=deckData.entries.flatMap(row=>{
+      const word=registry.words.get(row.id);
+      return word?[entry(word,row.example)]:[];
+    });
+    else {
+      const list=deckLevel?registry.lists[5-deckLevel]:[...registry.words.values()];
+      chosen=list.filter(word=>!registry.levels.has(word.id)||isStudyable(word,settings)).map(word=>entry(word));
+    }
+    return chosen.filter(({word})=>statusMatches(data.items.get(word.id),filter)&&(!input||word.e.includes(input)||word.m.toLowerCase().includes(input)||(kana&&normalize(word.r).includes(kana))));
+  },[registry,deckData,deckLevel,data.items,filter,query,settings]);
+  const grammar=GRAMMAR.filter(point=>(!grammarLevel||point.level===grammarLevel)&&statusMatches(data.items.get('g:'+point.id),filter)&&
+    (!query.trim()||[point.pattern,point.meaning].some(text=>text.toLowerCase().includes(query.trim().toLowerCase()))));
+  const custom=deckData?customProgress(deckData,data.items):undefined;
+  function apply(operation:()=>Promise<unknown>) {
+    setError('');
+    void operation().catch(failure=>setError(String(failure)));
+  }
+  function filterReset(action:()=>void) {action();setPage(60);}
+  function foot(entry:Entry) {
+    const item=data.items.get(entry.word.id);
+    return <Foot item={item} level={deckLevel?0:entry.level} due={dueByItem.get(entry.word.id)}
+      learn={()=>apply(()=>introduceWord(entry.word.id,entry.level,item?.byEar?'byEar':'new'))}
+      known={()=>apply(()=>markKnown(entry.word.id,entry.level))} reset={()=>apply(()=>resetItem(entry.word.id))}/>;
+  }
+  const count=tab==='words'?words.length:grammar.length;
+  return <main className="page browse-page">
+    <div className="page-heading"><div><h1>Browse</h1><p>Explore vocabulary and grammar across the JLPT levels.</p></div></div>
+    <section className="panel browse-controls"><div className="segmented browse-tabs">{(['words','grammar'] as const).map(value=><button key={value} aria-pressed={tab===value} onClick={()=>filterReset(()=>{setTab(value);setQuery('');})}>{value==='words'?'Words':'Grammar'}</button>)}</div>
+      <label className="search"><Search size={19}/><input value={query} onChange={event=>filterReset(()=>setQuery(event.target.value))} placeholder={tab==='words'?'Search kanji, reading, or English':'Search grammar'} aria-label={tab==='words'?'Search kanji, reading, or English':'Search grammar'}/></label>
+      <div className="filter-line"><span>{tab==='words'?'Deck':'Level'}</span><div className="chips">
+        {tab==='words'?[{id:'all',name:'All'},...LEVELS.map(level=>({id:'jlpt-n'+level,name:'N'+level})),...registry.decks].map(item=>
+          <button className="pill" key={item.id} aria-pressed={deck===item.id} onClick={()=>filterReset(()=>setDeck(item.id))}>{item.name}</button>):
+          [0,...LEVELS].map(level=><button className="pill" key={level} aria-pressed={grammarLevel===level} onClick={()=>filterReset(()=>setGrammarLevel(level))}>{level?'N'+level:'All'}</button>)}
+      </div></div>
+      <div className="filter-line"><span>Status</span><div className="chips">{filters.map(value=><button className="pill" key={value} aria-pressed={filter===value} onClick={()=>filterReset(()=>setFilter(value))}>{value}</button>)}</div></div>
+    </section>
+    {tab==='words'&&deckData&&custom&&<section className="panel custom-deck"><h2>{deckData.name}</h2><p>{deckData.description}</p>{/^https?:\/\//.test(deckData.source)&&<a href={deckData.source} target="_blank" rel="noreferrer">Source <ExternalLink size={14}/></a>}
+      <p className="muted">{custom.total} words · {custom.known} already known · {custom.learning} learning · {custom.total-custom.known-custom.learning} new</p>
+      <label className="checkbox"><input type="checkbox" checked={settings.customDecks.includes(deck)} onChange={event=>update({customDecks:event.target.checked?[...settings.customDecks,deck]:settings.customDecks.filter(id=>id!==deck)})}/>Study new words from this deck (they come before JLPT words)</label>
+    </section>}
+    {error&&<p role="alert">{error}</p>}
+    <p className="result-count">{count.toLocaleString()} {tab==='words'?(count===1?'word':'words'):(count===1?'grammar point':'grammar points')}</p>
+    <div className="browse-grid">{tab==='words'?words.slice(0,page).map(entry=><article className="panel browse-card" key={entry.word.id}
+      onClick={event=>{if (!isControl(event.target)) setViewer({entries:words,first:entry});}}>
+      <button className="text-open" onClick={()=>setViewer({entries:words,first:entry})} lang="ja">{displayForm(entry.word.e)}</button>
+      <WordAnswer word={entry.word} example={entry.example} compact/>{foot(entry)}</article>):
+      grammar.slice(0,page).map(point=>{
+        const id='g:'+point.id,open=expanded===id;
+        return <article className="panel browse-card grammar-list-card" key={id} onClick={event=>{if (!isControl(event.target)) setExpanded(open?'':id);}}>
+          <button className="text-open" aria-expanded={open} onClick={()=>setExpanded(open?'':id)}><span lang="ja">{point.pattern}</span><ChevronDown size={18}/></button>
+          <div>{point.meaning}</div>{open&&<><p className="muted">{point.notes}</p>{point.examples.map(example=><ExampleBox key={example.jp} example={{...example,jp:fillCloze(example.jp)}}/>)}</>}
+          <Foot item={data.items.get(id)} level={point.level} known={()=>apply(()=>markKnown(id,point.level))} reset={()=>apply(()=>resetItem(id))}/>
+        </article>;
+      })}</div>
+    {!count&&<div className="panel empty">No matches. Try a different search or filter.</div>}
+    {count>page&&<button className="show-more" onClick={()=>setPage(page+60)}>Show more</button>}
+    {viewer&&<Viewer entries={viewer.entries} first={viewer.first} settings={settings} update={update} close={()=>setViewer(undefined)} foot={foot} onKanji={onKanji}/>}
+  </main>;
+}
+function Foot({item,level,due,learn,known,reset}:{item?:Item;level:number;due?:Date;learn?:()=>void;known:()=>void;reset:()=>void}) {
+  return <div className="word-foot"><div className="chips"><Tag tone={item?.status==='known'?'green':item?.status==='learning'?'accent':item?.status==='queued'?'purple':'neutral'}>{item?labels[item.status]:'New'}</Tag>
+    {!!level&&<Tag>N{level}</Tag>}{due&&<small>{+due<=Date.now()?'due now':'due '+formatInterval(due)}</small>}</div>
+    <div>{learn&&item?.status!=='learning'&&<button onClick={learn}><Sparkles size={14}/> Learn</button>}
+      {item?.status!=='known'&&<button onClick={known}><CheckCheck size={15}/> Known</button>}{item&&<button aria-label="Reset progress" onClick={reset}><RotateCcw size={15}/></button>}</div>
+  </div>;
+}
+function Viewer({entries,first,settings,update,close,foot,onKanji}:{
+  entries:Entry[];first:Entry;settings:Settings;update:(patch:Partial<Settings>)=>void;close:()=>void;foot:(entry:Entry)=>React.ReactNode;onKanji:OpenKanji;
+}) {
+  const [order,setOrder]=useState(()=>settings.browseShuffle?shuffledFrom(entries,first):entries);
+  const [index,setIndex]=useState(()=>settings.browseShuffle?0:entries.indexOf(first)),[shown,setShown]=useState(false);
+  const [dx,setDx]=useState(0),[moving,setMoving]=useState(false),[dragging,setDragging]=useState(false);
+  const gesture=useRef<{x:number;y:number;at:number;id:number;axis?:'x'|'y'}|null>(null),lastDrag=useRef(-Infinity),locked=useRef(false);
+  const entry=order[index],visible=!settings.browseQuiz||shown,preview=order[index+(dx<0?1:-1)];
+  useScrollLock();
+  async function move(delta:number,animate=false) {
+    if (!order[index+delta]||locked.current) {setDx(0);return;}
+    locked.current=true;
+    if (animate&&!reducedMotion()) {setMoving(true);setDx(-delta*innerWidth*1.2);await delay(220);}
+    setIndex(index+delta);setShown(false);setDx(0);setMoving(false);locked.current=false;
+  }
+  function toggleShuffle() {
+    const next=!settings.browseShuffle;
+    setOrder(next?shuffledFrom(entries,entry):entries);
+    setIndex(next?0:entries.indexOf(entry));
+    update({browseShuffle:next});
+  }
+  useKeys(event=>{
+    if (document.querySelector('[data-stroke-modal]')) return;
+    if (event.key==='Escape') {close();return;}
+    if (event.key==='ArrowLeft'||event.key==='ArrowRight') {event.preventDefault();void move(event.key==='ArrowLeft'?-1:1);}
+    if (settings.browseQuiz&&(event.key===' '||event.key==='Enter')&&!isControl(event.target)) {event.preventDefault();setShown(!shown);}
+  });
+  function down(event:ReactPointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary||isControl(event.target)||locked.current) return;
+    gesture.current={x:event.clientX,y:event.clientY,at:performance.now(),id:event.pointerId};
+  }
+  function drag(event:ReactPointerEvent<HTMLDivElement>) {
+    const start=gesture.current;
+    if (!start||start.id!==event.pointerId) return;
+    const x=event.clientX-start.x,y=event.clientY-start.y;
+    if (!start.axis&&Math.hypot(x,y)>=8) {
+      start.axis=Math.abs(x)>Math.abs(y)?'x':'y';
+      if (start.axis==='x') {event.currentTarget.setPointerCapture(event.pointerId);setDragging(true);}
+    }
+    if (start.axis==='x') setDx(order[index+(x<0?1:-1)]?x:x*.25);
+  }
+  function finish(event:ReactPointerEvent<HTMLDivElement>,cancel=false) {
+    const start=gesture.current;
+    if (!start||start.id!==event.pointerId) return;
+    gesture.current=null;setDragging(false);
+    if (start.axis) lastDrag.current=performance.now();
+    const x=event.clientX-start.x,distance=Math.abs(x);
+    if (!cancel&&start.axis==='x'&&(distance>90||(distance>20&&distance/Math.max(1,performance.now()-start.at)>.5))) void move(x<0?1:-1,true);
+    else setDx(0);
+  }
+  return <div className="viewer-overlay" role="dialog" aria-modal="true" aria-label="Word viewer">
+    <div className="viewer"><header><span>{index+1} / {order.length}</span><div className="chips">
+      <button className="pill" title={settings.browseShuffle?'Random order (tap for list order)':'List order (tap to shuffle)'} aria-pressed={settings.browseShuffle} onClick={toggleShuffle}><Shuffle size={16}/>{settings.browseShuffle?'Shuffled':'Shuffle'}</button>
+      <button className="pill" title={settings.browseQuiz?'Quick quiz: tap a card to reveal (tap to show everything)':'Quick quiz: hide the reading and meaning until you tap'} aria-pressed={settings.browseQuiz} onClick={()=>{setShown(false);update({browseQuiz:!settings.browseQuiz});}}><EyeOff size={16}/>Quiz</button></div>
+      <button className="round" aria-label="Close word viewer" onClick={close}><X size={19}/></button></header>
+      <div className="viewer-stack">
+        {dx!==0&&preview&&<div className="study-card viewer-preview" style={{transform:`translateY(${Math.max(0,14-Math.abs(dx)/7)}px) scale(${Math.min(1,.94+Math.abs(dx)/1600)})`}}><div className="stage word-stage" lang="ja">{displayForm(preview.word.e)}</div></div>}
+        <div className={`study-card viewer-card ${dragging?'dragging':''} ${moving?'moving':''}`} style={{transform:dx?`translateX(${dx}px) rotate(${dx/22}deg)`:undefined}}
+          onPointerDown={down} onPointerMove={drag} onPointerUp={event=>finish(event)} onPointerCancel={event=>finish(event,true)}
+          onClick={event=>{if(settings.browseQuiz&&!isControl(event.target)&&performance.now()-lastDrag.current>350) setShown(!shown);}}>
+          <div className="stage word-stage"><Japanese expression={entry.word.e} reading={entry.word.r} onKanji={visible?onKanji:undefined}/></div>
+          {visible?<><WordAnswer word={entry.word} example={entry.example}/><div className="viewer-foot">{foot(entry)}</div></>:
+            <button className="reveal-box" onClick={()=>setShown(true)}><EyeOff size={22}/><strong>Tap to reveal</strong><small>reading · meaning · example</small></button>}
+        </div>
+      </div>
+      <footer><button className="round" disabled={!index} aria-label="Previous word" onClick={()=>void move(-1)}><ChevronLeft size={20}/></button><span>{visible?'Swipe for next':''}</span><button className="round" disabled={index+1===order.length} aria-label="Next word" onClick={()=>void move(1)}><ChevronRight size={20}/></button></footer>
+    </div>
+  </div>;
+}

@@ -1,0 +1,52 @@
+# Kotoba SRS
+
+A phone-first Japanese vocabulary and grammar trainer. Study readings, produce written forms, or answer aloud and swipe to grade. Progress is stored in IndexedDB on the device. Export a JSON backup from Settings to move it to another browser.
+
+## Run locally
+
+```sh
+npm ci
+npm run dev
+```
+
+Vite listens on the LAN. Open the network address shown by Vite from a phone on the same Wi-Fi. To test installation and offline use, run a production build and serve it over HTTPS or on localhost. Browsers require a secure context for service workers.
+
+```sh
+npm run build
+npm exec vite preview -- --host
+```
+
+To test the project:
+
+```sh
+npm test
+npx playwright install chromium
+npm run test:e2e
+```
+
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an installed Chromium instead. The touch tests use Chromium's DevTools Protocol.
+
+## Learning data
+
+The app ships 8,032 vocabulary entries from [open-anki-jlpt-decks](https://github.com/jamsinclair/open-anki-jlpt-decks) (MIT), based on Jonathan Waller's JLPT lists. Stroke paths are adapted from [KanjiVG](https://kanjivg.tagaini.net/) by Ulrich Apel and contributors (CC BY-SA 3.0). JLPT levels are community estimates.
+
+```sh
+npm run data -- /path/to/open-anki-jlpt-decks/src
+node scripts/build-kanji.mjs /path/to/kanjivg
+```
+
+The bundled grammar collection contains original cloze exercises at all five levels. It is a starter curriculum and does not yet cover the PRD's full grammar inventory.
+
+## Add a custom deck
+
+Create a JSON draft with `name`, optional `description` and `source`, and `words`. Each word has `e` (dictionary form), `r` (kana), `m` (English meaning), and an optional `example` with `jp` and `en`.
+
+```sh
+npm run deck -- add /path/to/draft.json
+npm run deck -- check
+npm run deck -- list
+npm run deck -- show <id>
+npm run deck -- remove <id>
+```
+
+The CLI reuses matching vocabulary and keeps existing IDs stable. Enable the new deck in Browse to study its words before JLPT vocabulary.

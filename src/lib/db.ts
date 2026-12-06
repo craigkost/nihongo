@@ -1,0 +1,61 @@
+import Dexie,{type Table} from 'dexie';
+import type {Card} from 'ts-fsrs';
+export type CardKind='read'|'write'|'grammar';
+export type Grade=1|2|3|4;
+export type Choice='new'|'byEar'|'known';
+export interface StoredCard extends Card {id:string;kind:CardKind;itemId:string;example?:number;level:number;createdAt:number}
+export interface Item {id:string;type:'word'|'grammar';level:number;status:'queued'|'learning'|'known';byEar?:boolean;introducedAt?:number;updatedAt:number}
+export interface ReviewLogRow {id?:number;cardId:string;kind:CardKind;rating:Grade;result:string;at:number}
+export interface Settings {
+  vocabLevel:number;includeJlpt:boolean;customDecks:string[];grammarLevel:number;newWordsPerDay:number;newGrammarPerDay:number;
+  retention:number;includeKanaWords:boolean;theme:'system'|'light'|'dark';answerMode:'type'|'speed';browseShuffle:boolean;
+  browseQuiz:boolean;silentModeReminder:boolean;placementDone:boolean;
+}
+export const defaults:Settings={
+  vocabLevel:5,includeJlpt:true,customDecks:[],grammarLevel:4,newWordsPerDay:10,newGrammarPerDay:2,retention:.9,
+  includeKanaWords:false,theme:'system',answerMode:'type',browseShuffle:false,browseQuiz:false,silentModeReminder:true,placementDone:false,
+};
+export interface PlacementLevel {level:number;tested:number;read:number;byEar:number}
+export interface PlacementResult {at:number;levels:PlacementLevel[]}
+type Meta={id:'settings';value:Settings}|{id:'placement';value:PlacementResult};
+class KotobaDB extends Dexie {
+  cards!:Table<StoredCard,string>;
+  items!:Table<Item,string>;
+  logs!:Table<ReviewLogRow,number>;
+  meta!:Table<Meta,string>;
+  constructor() {
+    super('kotoba-srs');
+    this.version(1).stores({cards:'id, kind, itemId, level, due, state',items:'id, type, level, status, introducedAt',logs:'++id, cardId, at',meta:'id'});
+  }
+}
+export const db=new KotobaDB();
+export async function getSettings():Promise<Settings> {
+  const row=await db.meta.get('settings');
+  return {...defaults,...(row?.id==='settings'?row.value:{})};
+}
+export const saveSettings=(value:Settings)=>db.meta.put({id:'settings',value});
+export const tables=[db.cards,db.items,db.logs,db.meta] as const;
+export async function exportBackup() {
+  return db.transaction('r',[...tables],async()=>({
+    app:'kotoba-srs',version:1,exportedAt:new Date().toISOString(),
+    cards:await db.cards.toArray(),items:await db.items.toArray(),logs:await db.logs.toArray(),meta:await db.meta.toArray(),
+  }));
+}
+export async function importBackup(raw:unknown) {
+  if (!raw||typeof raw!=='object') throw new Error('Invalid backup');
+  const backup=raw as Awaited<ReturnType<typeof exportBackup>>;
+  if (backup.app!=='kotoba-srs'||backup.version!==1||![backup.cards,backup.items,backup.logs,backup.meta].every(Array.isArray)) throw new Error('Invalid Kotoba SRS backup');
+  const cards=backup.cards.map(card=>{
+    const due=new Date(card.due), last_review=card.last_review?new Date(card.last_review):undefined;
+    if (!card.id||!Number.isFinite(+due)||(last_review&&!Number.isFinite(+last_review))) throw new Error('Invalid card');
+    return {...card,due,last_review};
+  });
+  if (backup.items.some(item=>!item?.id||!['queued','learning','known'].includes(item.status)) ||
+      backup.logs.some(log=>!log?.cardId||!Number.isFinite(log.at)||![1,2,3,4].includes(log.rating)) ||
+      backup.meta.some(row=>!row?.value||!['settings','placement'].includes(row.id))) throw new Error('Invalid backup records');
+  await db.transaction('rw',[...tables],async()=>{
+    await Promise.all(tables.map(table=>table.clear()));
+    await Promise.all([db.cards.bulkAdd(cards),db.items.bulkAdd(backup.items),db.logs.bulkAdd(backup.logs),db.meta.bulkAdd(backup.meta)]);
+  });
+}
+export const resetEverything=()=>db.transaction('rw',[...tables],()=>Promise.all(tables.map(table=>table.clear())));

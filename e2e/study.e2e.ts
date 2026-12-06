@@ -1,0 +1,112 @@
+import {expect,test,type Page} from '@playwright/test';
+
+async function setup(page:Page,words:number,grammar=0) {
+  await page.goto('/');
+  await page.getByRole('button',{name:'Not now'}).click();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await page.getByLabel('New words per day').fill(String(words));
+  await page.getByLabel('New grammar points per day').fill(String(grammar));
+  await page.getByRole('button',{name:'Home',exact:true}).click();
+  await page.getByRole('button',{name:/Start studying|Study anyway/}).click();
+}
+function readStore(page:Page,store:string):Promise<Record<string,unknown>[]> {
+  return page.evaluate(name=>new Promise((resolve,reject)=>{
+    const open=indexedDB.open('kotoba-srs');
+    open.onerror=()=>reject(open.error);
+    open.onsuccess=()=>{
+      const db=open.result;
+      const values=db.transaction(name).objectStore(name).getAll();
+      values.onerror=()=>{db.close();reject(values.error);};
+      values.onsuccess=()=>{db.close();resolve(values.result);};
+    };
+  }),store);
+}
+const chooseNew=(page:Page)=>page.getByRole('button',{name:/New to me/}).click();
+const revealType=(page:Page)=>page.getByRole('button',{name:'Show',exact:true}).click();
+const grade=(page:Page,label:string)=>page.getByRole('button',{name:new RegExp(label+' ')}).click();
+
+test('intro undo, a five-item lesson, waiting, one-time Hard reviews, and extra items in a later session',async({page})=>{
+  await setup(page,4,1);
+  await chooseNew(page);
+  await expect(page.locator('.word-stage')).toContainText('青');
+  await page.getByRole('button',{name:'Undo',exact:true}).click();
+  await expect(page.locator('.word-stage')).toContainText('会う');
+  expect(await readStore(page,'items')).toHaveLength(0);
+  for (let i=0;i<4;i++) await chooseNew(page);
+  await expect(page.getByText('New grammar',{exact:true})).toBeVisible();
+  await chooseNew(page);
+  for (let i=0;i<5;i++) {await revealType(page);await grade(page,'Good');}
+  await expect(page.getByRole('heading',{name:'Almost done'})).toBeVisible();
+  await page.getByRole('button',{name:'Review them now'}).click();
+  for (let i=0;i<5;i++) {await revealType(page);await grade(page,'Hard');}
+  await expect(page.getByRole('heading',{name:'Almost done'})).toBeVisible();
+  expect(await readStore(page,'logs')).toHaveLength(10);
+  await page.getByRole('button',{name:'Finish for now'}).click();
+  await expect(page.getByText('100%',{exact:true})).toBeVisible();
+  await expect(page.getByText('Hard 5',{exact:false})).toBeVisible();
+  await page.getByRole('button',{name:'Back to home'}).click();
+  await page.getByRole('button',{name:/Study anyway|Start studying/}).click();
+  await page.getByRole('button',{name:'Learn 5 more words'}).click();
+  await expect(page.getByRole('button',{name:/New to me/})).toBeVisible();
+});
+
+test('all four Speed gestures record ratings and undo restores the card',async({page,context})=>{
+  await setup(page,4);
+  for (let i=0;i<4;i++) await chooseNew(page);
+  await page.getByRole('button',{name:'Speed mode',exact:true}).click();
+  const cdp=await context.newCDPSession(page);
+  const vectors=[[-125,0],[0,135],[125,0],[0,-135]];
+  for (let i=0;i<vectors.length;i++) {
+    await page.getByRole('button',{name:'Show answer'}).click();
+    await expect(page.getByRole('button',{name:/Again/})).toBeVisible();
+    const element=page.locator('.review-card');
+    const box=(await element.boundingBox())!;
+    const x=Math.round(box.x+box.width/2),y=Math.round(box.y+box.height*.72);
+    const [dx,dy]=vectors[i];
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    for (const fraction of [.25,.5,.75,1]) {
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*fraction,y:y+dy*fraction}]});
+    }
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await expect.poll(async()=> (await readStore(page,'logs')).length).toBe(i+1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+  }
+  expect((await readStore(page,'logs')).map(row=>row.rating)).toEqual([1,2,3,4]);
+  await page.getByRole('button',{name:'Undo',exact:true}).click();
+  await expect.poll(async()=> (await readStore(page,'logs')).length).toBe(3);
+  await expect(page.getByRole('button',{name:/Easy/})).toBeVisible();
+});
+
+test('Browse quiz persists and the stroke viewer fits and recovers from a failed fetch',async({page})=>{
+  await page.setViewportSize({width:375,height:667});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Browse',exact:true}).first().click();
+  await page.getByRole('button',{name:'N1',exact:true}).click();
+  const search=page.getByRole('textbox',{name:'Search kanji, reading, or English'});
+  await search.fill('議');
+  const opener=page.locator('.text-open').first();
+  const title=await opener.textContent();
+  await opener.click();
+  let viewer=page.getByRole('dialog',{name:'Word viewer'});
+  await expect(viewer.locator('.word-answer')).toBeVisible();
+  await viewer.getByRole('button',{name:'Quiz',exact:true}).click();
+  await expect(viewer.getByRole('button',{name:/Tap to reveal/})).toBeVisible();
+  await page.reload();
+  await page.getByRole('button',{name:'Browse',exact:true}).first().click();
+  await page.getByRole('button',{name:'N1',exact:true}).click();
+  await search.fill(title??'議');
+  await opener.click();
+  viewer=page.getByRole('dialog',{name:'Word viewer'});
+  await expect(viewer.getByRole('button',{name:'Quiz',exact:true})).toHaveAttribute('aria-pressed','true');
+  await viewer.getByRole('button',{name:/Tap to reveal/}).click();
+  const path='**/kanji/08b70.json';
+  await page.route(path,route=>route.abort());
+  await viewer.getByRole('button',{name:'Stroke order for 議'}).first().click();
+  const stroke=page.getByRole('dialog',{name:'Kanji stroke order'});
+  await expect(stroke.getByText(/Couldn't load the stroke order/)).toBeVisible();
+  await page.unroute(path);
+  await stroke.getByRole('button',{name:'Try again'}).click();
+  await expect(stroke.getByText('20/20',{exact:true})).toBeVisible();
+  await expect(stroke.locator('.stroke-frames button')).toHaveCount(20);
+  expect(await stroke.evaluate(element=>element.scrollHeight)).toBeLessThanOrEqual(667);
+});
