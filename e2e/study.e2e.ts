@@ -90,7 +90,7 @@ test('Browse quiz persists and the stroke viewer fits and recovers from a failed
   const title=await opener.textContent();
   await opener.click();
   let viewer=page.getByRole('dialog',{name:'Word viewer'});
-  await expect(viewer.locator('.word-answer')).toBeVisible();
+  await expect(viewer.locator('.viewer-card:not([inert]) .word-answer')).toBeVisible();
   await viewer.getByRole('button',{name:'Quiz',exact:true}).click();
   await expect(viewer.getByRole('button',{name:/Tap to reveal/})).toBeVisible();
   await page.reload();
@@ -226,4 +226,38 @@ test('Daily edits a bundled word and keeps it deleted after reload',async({page}
   await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
   await daily.click();
   await expect(card).toHaveCount(0);
+});
+
+
+test('Browse swipes the full incoming card into place before release',async({page,context})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.route('**/data/decks.json',async route=>{
+    const response=await route.fetch();
+    const data=await response.json();
+    data.decks[0].entries.unshift({id:'会う|あう'});
+    await route.fulfill({json:data});
+  });
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
+  await page.locator('.deck-filters').getByRole('button',{name:'Daily',exact:true}).click();
+  await page.getByRole('button',{name:'会う',exact:true}).click();
+  const viewer=page.getByRole('dialog',{name:'Word viewer'});
+  const incoming=viewer.locator('.viewer-card[inert]');
+  const card=await incoming.elementHandle();
+  await expect(incoming.locator('.reading')).toContainText('たちぐい');
+  await expect(incoming.locator('.meaning')).toHaveText('eating while standing');
+  await expect(incoming.locator('.example')).toContainText('stand-up soba shop');
+  const stack=viewer.locator('.viewer-stack');
+  const box=(await stack.boundingBox())!;
+  const cdp=await context.newCDPSession(page);
+  const x=Math.round(box.x+box.width*.8),y=Math.round(box.y+box.height*.55);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-45,y}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-220,y}]});
+  await expect.poll(async()=> (await incoming.boundingBox())!.x).toBeLessThan(box.x+box.width);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await expect(viewer.locator('.viewer-card:not([inert]) .meaning')).toHaveText('eating while standing');
+  expect(await card?.evaluate(element=>element.isConnected&&!element.hasAttribute('inert'))).toBe(true);
+  await viewer.getByRole('button',{name:'Quiz',exact:true}).click();
+  await expect(viewer.locator('.word-answer')).toHaveCount(0);
 });

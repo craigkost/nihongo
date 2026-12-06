@@ -125,6 +125,9 @@ function Foot({item,level,daily,due,addDaily,edit,learn,known,reset}:{item?:Item
       {item?.status!=='known'&&<button onClick={known}><CheckCheck size={15}/> Known</button>}{item&&<button aria-label="Reset progress" onClick={reset}><RotateCcw size={15}/></button>}</div>
   </div>;
 }
+const viewerGap=10;
+const viewerTransitionMs=220;
+
 function Viewer({entries,first,settings,update,close,foot,onKanji}:{
   entries:Entry[];first:Entry;settings:Settings;update:(patch:Partial<Settings>)=>void;close:()=>void;foot:(entry:Entry)=>React.ReactNode;onKanji:OpenKanji;
 }) {
@@ -132,15 +135,23 @@ function Viewer({entries,first,settings,update,close,foot,onKanji}:{
   const [index,setIndex]=useState(()=>settings.browseShuffle?0:entries.indexOf(first)),[shown,setShown]=useState(false);
   const [dx,setDx]=useState(0),[moving,setMoving]=useState(false),[dragging,setDragging]=useState(false);
   const gesture=useRef<{x:number;y:number;at:number;id:number;axis?:'x'|'y'}|null>(null),lastDrag=useRef(-Infinity),locked=useRef(false);
-  const entry=order[index],visible=!settings.browseQuiz||shown,preview=order[index+(dx<0?1:-1)];
+  const stack=useRef<HTMLDivElement>(null);
+  const entry=order[index],visible=!settings.browseQuiz||shown;
   useScrollLock();
-  async function move(delta:number,animate=false) {
-    if (!order[index+delta]||locked.current) {setDx(0);return;}
+  async function move(delta:number) {
+    if (locked.current) return;
+    if (!order[index+delta]) {setDx(0);return;}
     locked.current=true;
-    if (animate&&!reducedMotion()) {setMoving(true);setDx(-delta*innerWidth*1.2);await delay(220);}
+    const width=stack.current?.getBoundingClientRect().width;
+    if (width&&!reducedMotion()) {
+      setMoving(true);
+      setDx(-delta*(width+viewerGap));
+      await delay(viewerTransitionMs);
+    }
     setIndex(index+delta);setShown(false);setDx(0);setMoving(false);locked.current=false;
   }
   function toggleShuffle() {
+    if (locked.current||gesture.current) return;
     const next=!settings.browseShuffle;
     setOrder(next?shuffledFrom(entries,entry):entries);
     setIndex(next?0:entries.indexOf(entry));
@@ -172,7 +183,7 @@ function Viewer({entries,first,settings,update,close,foot,onKanji}:{
     gesture.current=null;setDragging(false);
     if (start.axis) lastDrag.current=performance.now();
     const x=event.clientX-start.x,distance=Math.abs(x);
-    if (!cancel&&start.axis==='x'&&(distance>90||(distance>20&&distance/Math.max(1,performance.now()-start.at)>.5))) void move(x<0?1:-1,true);
+    if (!cancel&&start.axis==='x'&&(distance>90||(distance>20&&distance/Math.max(1,performance.now()-start.at)>.5))) void move(x<0?1:-1);
     else setDx(0);
   }
   return <div className="viewer-overlay" role="dialog" aria-modal="true" aria-label="Word viewer">
@@ -180,17 +191,24 @@ function Viewer({entries,first,settings,update,close,foot,onKanji}:{
       <button className="pill" title={settings.browseShuffle?'Random order (tap for list order)':'List order (tap to shuffle)'} aria-pressed={settings.browseShuffle} onClick={toggleShuffle}><Shuffle size={16}/>{settings.browseShuffle?'Shuffled':'Shuffle'}</button>
       <button className="pill" title={settings.browseQuiz?'Quick quiz: tap a card to reveal (tap to show everything)':'Quick quiz: hide the reading and meaning until you tap'} aria-pressed={settings.browseQuiz} onClick={()=>{setShown(false);update({browseQuiz:!settings.browseQuiz});}}><EyeOff size={16}/>Quiz</button></div>
       <button className="round" aria-label="Close word viewer" onClick={close}><X size={19}/></button></header>
-      <div className="viewer-stack">
-        {dx!==0&&preview&&<div className="study-card viewer-preview" style={{transform:`translateY(${Math.max(0,14-Math.abs(dx)/7)}px) scale(${Math.min(1,.94+Math.abs(dx)/1600)})`}}><div className="stage word-stage" lang="ja">{displayForm(preview.word.e)}</div></div>}
-        <div className={`study-card viewer-card ${dragging?'dragging':''} ${moving?'moving':''}`} style={{transform:dx?`translateX(${dx}px) rotate(${dx/22}deg)`:undefined}}
-          onPointerDown={down} onPointerMove={drag} onPointerUp={event=>finish(event)} onPointerCancel={event=>finish(event,true)}
-          onClick={event=>{if(settings.browseQuiz&&!isControl(event.target)&&performance.now()-lastDrag.current>350) setShown(!shown);}}>
-          <div className="stage word-stage"><Japanese expression={entry.word.e} reading={entry.word.r} onKanji={visible?onKanji:undefined}/></div>
-          {visible?<><WordAnswer word={entry.word} example={entry.example}/><div className="viewer-foot">{foot(entry)}</div></>:
-            <button className="reveal-box" onClick={()=>setShown(true)}><EyeOff size={22}/><strong>Tap to reveal</strong><small>reading · meaning · example</small></button>}
-        </div>
+      <div ref={stack} className="viewer-stack">
+        {order.slice(Math.max(0,index-1),index+2).map((card,position)=>{
+          const offset=position+Math.max(0,index-1)-index;
+          const active=offset===0;
+          const revealed=!settings.browseQuiz||(active&&shown);
+          return <div key={card.word.id} className={`study-card viewer-card${dragging?' dragging':''}`}
+            style={{transform:`translate3d(calc(${offset*100}% + ${dx+offset*viewerGap}px), 0, 0)`}}
+            inert={!active} aria-hidden={!active}
+            onPointerDown={active?down:undefined} onPointerMove={active?drag:undefined}
+            onPointerUp={active?event=>finish(event):undefined} onPointerCancel={active?event=>finish(event,true):undefined}
+            onClick={active?event=>{if(!moving&&settings.browseQuiz&&!isControl(event.target)&&performance.now()-lastDrag.current>350) setShown(!shown);}:undefined}>
+            <div className="stage word-stage"><Japanese expression={card.word.e} reading={card.word.r} onKanji={revealed?onKanji:undefined}/></div>
+            {revealed?<><WordAnswer word={card.word} example={card.example}/><div className="viewer-foot">{foot(card)}</div></>:
+              <button className="reveal-box" onClick={()=>setShown(true)}><EyeOff size={22}/><strong>Tap to reveal</strong><small>reading · meaning · example</small></button>}
+          </div>;
+        })}
       </div>
-      <footer><button className="round" disabled={!index} aria-label="Previous word" onClick={()=>void move(-1)}><ChevronLeft size={20}/></button><span>{visible?'Swipe for next':''}</span><button className="round" disabled={index+1===order.length} aria-label="Next word" onClick={()=>void move(1)}><ChevronRight size={20}/></button></footer>
+      <footer><button className="round" disabled={moving||!index} aria-label="Previous word" onClick={()=>void move(-1)}><ChevronLeft size={20}/></button><span>{visible?'Swipe for next':''}</span><button className="round" disabled={moving||index+1===order.length} aria-label="Next word" onClick={()=>void move(1)}><ChevronRight size={20}/></button></footer>
     </div>
   </div>;
 }
