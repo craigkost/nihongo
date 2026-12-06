@@ -1,4 +1,4 @@
-name: Deploy Kotoba to GitHub Pages
+name: Deploy Kizami to GitHub Pages
 
 on:
   workflow_dispatch:

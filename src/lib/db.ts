@@ -63,7 +63,7 @@ export async function exportBackup() {
 export async function importBackup(raw:unknown) {
   if (!raw||typeof raw!=='object') throw new Error('Invalid backup');
   const backup=raw as Awaited<ReturnType<typeof exportBackup>>;
-  if (backup.app!=='kotoba-srs'||backup.version!==1||![backup.cards,backup.items,backup.logs,backup.meta].every(Array.isArray)) throw new Error('Invalid Kotoba SRS backup');
+  if (backup.app!=='kotoba-srs'||backup.version!==1||![backup.cards,backup.items,backup.logs,backup.meta].every(Array.isArray)) throw new Error('Invalid Kizami backup');
   const cards=backup.cards.map(card=>{
     const due=new Date(card.due), last_review=card.last_review?new Date(card.last_review):undefined;
     if (!card.id||!Number.isFinite(+due)||(last_review&&!Number.isFinite(+last_review))) throw new Error('Invalid card');

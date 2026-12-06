@@ -12,7 +12,7 @@ export default defineConfig({
     registerType: 'autoUpdate',
     includeAssets: ['icon.svg'],
     manifest: {
-      name: 'Kotoba SRS — JLPT reading & writing', short_name: 'Kotoba',
+      name: 'Kizami', short_name: 'Kizami',
       theme_color: '#b23a48', background_color: '#faf7f2', display: 'standalone',
       icons: [{src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable'}],
     },

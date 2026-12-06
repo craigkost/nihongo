@@ -72,7 +72,7 @@ export function App() {
   if (!settings||!registry) return <div className="loading">{error?<><p role="alert">{error}</p><button onClick={()=>{setError('');setRetry(value=>value+1);}}>Try again</button></>:'読み込み中…'}</div>;
   return <div className={'app'+(view==='study'?' immersive':'')}>
     {view!=='study'&&<header className="app-header"><div className="header-inner">
-      <button className="brand" onClick={()=>navigate('home')} aria-label="Kotoba SRS home"><span className="brand-icon"><BookOpen size={22}/></span></button>
+      <button className="brand" onClick={()=>navigate('home')} aria-label="Kizami home"><span className="brand-icon"><BookOpen size={22}/></span></button>
       <nav aria-label="Main navigation">{nav.map(({id,label,icon:Icon})=><button key={id} aria-current={view===id?'page':undefined} onClick={()=>navigate(id)}><Icon size={18}/><span>{label}</span></button>)}</nav>
     </div></header>}
     {error&&<div className="app-error" role="alert">{error}<button className="link" onClick={()=>setError('')}>Dismiss</button></div>}

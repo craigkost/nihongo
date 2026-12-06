@@ -1,4 +1,4 @@
-# Kotoba SRS
+# Kizami
 
 A phone-first Japanese vocabulary and grammar trainer. Study readings, produce written forms, or answer aloud and swipe to grade. Progress is stored in IndexedDB on the device. Export a JSON backup from Settings to move it to another browser.
 
@@ -59,4 +59,4 @@ The CLI reuses matching vocabulary and keeps existing IDs stable. Enable the new
 
 ## GitHub Pages
 
-Enable GitHub Actions as the source under the repository's **Settings → Pages**, then run **Deploy Kotoba to GitHub Pages** from the **Actions** tab. The workflow builds for the repository's Pages URL, tests the app, and uploads only the production build. Eligible GitHub plans can use a private source repository. For a personal repository, the Pages site is public.
+Enable GitHub Actions as the source under the repository's **Settings → Pages**, then run **Deploy Kizami to GitHub Pages** from the **Actions** tab. The workflow builds for the repository's Pages URL, tests the app, and uploads only the production build. Eligible GitHub plans can use a private source repository. For a personal repository, the Pages site is public.

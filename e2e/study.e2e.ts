@@ -155,7 +155,7 @@ test('the caught-up screen exits from its bottom action without a top progress b
 test('mobile Browse keeps the standard deck choices on one row',async({page})=>{
   await page.setViewportSize({width:320,height:700});
   await page.goto('/');
-  await expect(page.getByRole('button',{name:'Kotoba SRS home'})).toBeHidden();
+  await expect(page.getByRole('button',{name:'Kizami home'})).toBeHidden();
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Browse'}).click();
   const decks=page.locator('.filter-line').first().getByRole('button');
   await expect(decks).toHaveCount(7);

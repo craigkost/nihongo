@@ -24,7 +24,7 @@ export function Settings({value,update,reload,placement}:{
     const link=document.createElement('a');
     const date=new Date();
     const stamp=[date.getFullYear(),date.getMonth()+1,date.getDate()].map(part=>String(part).padStart(2,'0')).join('-');
-    link.href=url;link.download='kotoba-srs-backup-'+stamp+'.json';link.click();
+    link.href=url;link.download='kizami-backup-'+stamp+'.json';link.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function count(key:'newWordsPerDay'|'newGrammarPerDay',max:number) {
