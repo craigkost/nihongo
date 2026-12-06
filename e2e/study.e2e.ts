@@ -110,3 +110,31 @@ test('Browse quiz persists and the stroke viewer fits and recovers from a failed
   await expect(stroke.locator('.stroke-frames button')).toHaveCount(20);
   expect(await stroke.evaluate(element=>element.scrollHeight)).toBeLessThanOrEqual(667);
 });
+
+test('placement marks correct words known and puts by-ear misses first',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'Take placement check'}).click();
+  await page.getByRole('button',{name:'Start',exact:true}).click();
+  const first=(await page.locator('.word-stage').textContent())!;
+  const [reading]=await page.evaluate(async expression=>{
+    const list=await fetch('/data/vocab-n5.json').then(response=>response.json()) as {e:string;r:string}[];
+    const display=(field:string)=>field.split(/[;；,，、]/)[0].replace(/[（(][^()（）]*[）)]/g,'').replace(/[\s～〜]/g,'');
+    return list.filter(row=>display(row.e)===expression).map(row=>display(row.r));
+  },first);
+  await page.getByRole('textbox',{name:'romaji → かな'}).fill(reading);
+  await page.getByRole('button',{name:'Check',exact:true}).click();
+  await expect(page.getByText('Correct!',{exact:false})).toBeVisible();
+  await page.getByText('Word 2 / 12').waitFor();
+  const missed=(await page.locator('.word-stage').textContent())!;
+  await page.getByRole('button',{name:"Can't read it"}).click();
+  await page.keyboard.press('y');
+  await page.getByText('Word 3 / 12').waitFor();
+  await page.getByRole('button',{name:'Stop here'}).click();
+  await expect(page.getByText('1/2 (50%)')).toBeVisible();
+  await page.getByRole('button',{name:'Save and continue'}).click();
+  await page.getByRole('button',{name:'Start learning'}).click();
+  await expect(page.locator('.word-stage')).toContainText(missed);
+  await expect(page.getByText('Missed in placement · known by ear')).toBeVisible();
+  const items=await readStore(page,'items');
+  expect(items).toEqual(expect.arrayContaining([expect.objectContaining({status:'known'}),expect.objectContaining({status:'queued',byEar:true})]));
+});

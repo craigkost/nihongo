@@ -1,4 +1,4 @@
-import {ArrowRight,BookOpen,BookText,ChevronDown,ClipboardCheck,Flame,Layers3,PartyPopper,RotateCcw,Sparkles} from 'lucide-react';
+import {ArrowRight,BookOpen,BookText,ChevronDown,ClipboardCheck,Flame,Layers3,PartyPopper,Play,RotateCcw,Sparkles} from 'lucide-react';
 import type {Registry} from '../lib/data';
 import type {Item,PlacementResult,ReviewLogRow,Settings,StoredCard} from '../lib/db';
 import {deckProgress} from '../lib/queue';
@@ -43,7 +43,7 @@ export function Home({registry,data,settings,study,placement,dismiss,browse}:{
       <section className="panel today">
         <div className="section-title"><span className="section-icon accent"><Sparkles size={18}/></span><h2>{due+words+grammar?'Today':'All done for today'}</h2></div>
         {due+words+grammar>0?<div className="today-counters">{counters.map(({label,value,icon:Icon,tone})=><div key={label}><span className={'counter-icon '+tone}><Icon size={19}/></span><strong>{value}</strong><span>{label}</span></div>)}</div>:<div className="caught-up"><PartyPopper/><p>{dueText}New words unlock again tomorrow.</p></div>}
-        <button className={'big '+(due+words+grammar?'primary':'')} onClick={study}>{due+words+grammar?'▶ Start studying':'Study anyway'}</button>
+        <button className={'big '+(due+words+grammar?'primary':'')} onClick={study}>{due+words+grammar?<><Play size={16} fill="currentColor" aria-hidden="true"/> Start studying</>:'Study anyway'}</button>
         <p className="today-meta">{streak>0&&<><Flame size={14}/> {streak}-day streak · </>}{today.length} reviews today{evaluated.length>0&&` · ${Math.round(100*evaluated.filter(log=>log.rating>1).length/evaluated.length)}% correct`}</p>
         <details><summary>How studying works <ChevronDown size={16}/></summary><ol><li><b>Reviews first.</b> Words you've learned come back just before you'd forget them.</li><li><b>Then a short lesson.</b> Up to 5 new words or grammar points, then you're quizzed on them right away.</li><li><b>Repeat daily.</b> {settings.newWordsPerDay} new words a day by default (change in Settings). A few minutes every day beats one long session.</li></ol><p>Grade yourself honestly: <b>Again</b> if you got it wrong, <b>Good</b> if you got it right. The app picks the default for you.</p></details>
       </section>

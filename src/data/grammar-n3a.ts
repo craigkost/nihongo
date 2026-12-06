@@ -1,0 +1,13 @@
+import {level} from './grammar-shared';
+
+export const N3A=level(3,[
+  ['amari','Nの / V(plain) + あまり','out of excessive…','An emotion or state becomes so extreme that it causes a result, often an unwanted one. This differs from あまり with a negative verb.','緊張の{あまり|余り}、声が出なかった。','I was so nervous that no voice came out.','彼は驚いた{あまり|余り}、何も言えなかった。','He was so surprised that he couldn’t say anything.'],
+  ['uchi-ni','Clause + うちに','while / before a situation changes','Use for doing something while the opportunity lasts or for a change that occurs during an interval. 間に gives a neutral interval.','温かい{うちに}召し上がってください。','Please eat it while it’s warm.','忘れない{うちに}メモしよう。','I’ll make a note before I forget.'],
+  ['okage','Nの / clause + おかげで','thanks to','Credits a condition or person with a good outcome. せいで normally blames a bad one.','先生の{おかげで|お陰で}合格できた。','I passed thanks to my teacher.','早く出た{おかげで|お陰で}、席が取れた。','Leaving early helped us get seats.'],
+  ['sei','Nの / clause + せいで','because of (blame)','Links a cause to an unwelcome effect. Compare おかげで for a welcome effect.','雪の{せいで}、電車が止まった。','The train stopped because of the snow.','寝不足の{せいで}、集中できない。','I can’t focus because I didn’t get enough sleep.'],
+  ['ippo','Clause + 一方で','on the other hand','Contrasts two sides of a situation. 一方だ without で describes a direction of continued change.','駅前はにぎやかな{一方で|いっぽうで}、住宅街は静かだ。','The area by the station is lively, while the residential neighborhood is quiet.','仕事が増えた{一方で|いっぽうで}、収入は変わらなかった。','My workload increased, but my income stayed the same.'],
+  ['kotonaku','V dictionary form + ことなく','without doing','A formal construction for an action omitted or a state avoided. ずに is a shorter alternative.','彼は迷う{ことなく}答えた。','He answered without hesitation.','電車は遅れる{ことなく}到着した。','The train arrived without delay.'],
+  ['sae','N + さえ','even','Highlights an extreme example, suggesting that other cases also hold. でさえ is another form used after nouns.','忙しくて昼食{さえ}取れなかった。','I was too busy to even eat lunch.','小学生{でさえ|さえ}知っている話だ。','Even elementary school students know that story.'],
+  ['kurabete','N + に比べて','compared with','Sets a benchmark before describing a difference. より is shorter and works in many simple comparisons.','去年{に比べて|にくらべて}雨が少ない。','There is less rain compared with last year.','兄{に比べて|にくらべて}、弟は背が低い。','Compared with his older brother, the younger brother is short.'],
+  ['gachi','N / Vます-stem + がち','tends to / prone to','Usually highlights an undesirable recurring tendency. っぽい can describe an impression or disposition.','雨の日は運動不足{になりがち}だ。','I tend to get too little exercise on rainy days.','忙しいと朝ご飯を忘れ{がち}だ。','When I’m busy, I tend to forget breakfast.'],
+]);

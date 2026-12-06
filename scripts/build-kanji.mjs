@@ -16,5 +16,5 @@ for (const file of readdirSync(join(root,'kanji'))) {
   writeFileSync(join('public/kanji',file.replace('.svg','.json')),JSON.stringify({s,n}));
   total++;
 }
-writeFileSync('public/kanji/LICENSE.txt','Kanji stroke paths adapted from KanjiVG by Ulrich Apel and contributors.\nhttps://kanjivg.tagaini.net/\nCC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/\n\n'+readFileSync(join(root,'COPYING'),'utf8'));
+writeFileSync('public/kanji/LICENSE.txt','Kanji stroke paths adapted from KanjiVG by Ulrich Apel and contributors.\nhttps://kanjivg.tagaini.net/\nCC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/\n\n'+readFileSync(join(root,'COPYING'),'utf8').trimEnd()+'\n');
 console.log(`${total} kanji`);

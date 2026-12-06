@@ -46,10 +46,7 @@ export function AnswerInput({kana,autoFocus,placeholder,onSubmit,action='Check',
     const element=input.current;
     if (!element) return;
     if (kana) bind(element,{IMEMode:true});
-    if (autoFocus) {
-      if (matchMedia('(pointer:fine)').matches) element.focus({preventScroll:true});
-      else if (document.activeElement?.tagName==='INPUT') element.focus({preventScroll:true});
-    }
+    if (autoFocus) element.focus({preventScroll:true});
     return ()=>{if (kana) unbind(element);};
   },[kana,autoFocus]);
   return <form className="input-row" onSubmit={event=>{

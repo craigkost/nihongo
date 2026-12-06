@@ -35,7 +35,7 @@ npm run data -- /path/to/open-anki-jlpt-decks/src
 node scripts/build-kanji.mjs /path/to/kanjivg
 ```
 
-The bundled grammar collection contains original cloze exercises at all five levels. It is a starter curriculum and does not yet cover the PRD's full grammar inventory.
+The bundled grammar collection contains 175 original grammar points with two cloze exercises each across all five levels. It is a starter curriculum and does not yet cover the PRD's full grammar inventory.
 
 ## Add a custom deck
 

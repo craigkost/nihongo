@@ -3,6 +3,11 @@ import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig({
   server: {host: true},
+  build: {rollupOptions: {output: {
+    manualChunks(id) {
+      if (id.includes('/src/data/grammar-')) return 'grammar-content';
+    },
+  }}},
   plugins: [VitePWA({
     registerType: 'autoUpdate',
     includeAssets: ['icon.svg'],
