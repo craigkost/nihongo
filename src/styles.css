@@ -154,7 +154,11 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .filter-line>span {flex:0 0 48px;color:var(--muted);font-size:.84rem}
 .filter-line .chips {gap:3px}
 .deck-filters {min-width:0}
-.daily-form {display:grid;gap:8px;max-width:440px;scroll-margin-top:calc(12px + var(--safe-top))}
+.daily-form {display:grid;gap:8px;max-width:440px}
+.daily-edit-dialog {width:min(440px,calc(100% - 24px));max-height:calc(100dvh - max(12px,var(--safe-top)) - max(12px,var(--safe-bottom)));padding:18px;border:1px solid var(--border);border-radius:14px;background:var(--panel);color:var(--text);overflow:auto;overscroll-behavior:contain}
+.daily-edit-dialog::backdrop {background:rgb(0 0 0 / .52)}
+.daily-edit-dialog h2 {margin:0 0 14px}
+.daily-edit-dialog h2:focus {outline:none}
 .daily-form label {display:grid;gap:3px;font-size:.88rem}
 .daily-match {justify-content:space-between;text-align:left}
 .filter-line .pill {padding:4px 5px;min-width:32px;font-size:.8rem;border-radius:8px;white-space:nowrap}

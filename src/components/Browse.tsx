@@ -83,20 +83,21 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
     </section>
     {tab==='words'&&deckData&&custom&&<section className="panel custom-deck"><h2>{deckData.name}</h2><p>{deckData.description}</p>{/^https?:\/\//.test(deckData.source)&&<a href={deckData.source} target="_blank" rel="noreferrer">Source <ExternalLink size={14}/></a>}
       <p className="muted">{custom.total} words · {custom.known} already known · {custom.learning} learning · {custom.total-custom.known-custom.learning} new</p>
-      {deck===DAILY_DECK_ID?(adding||editing?<DailyForm key={editing?.word.id??'add'} registry={registry} editing={editing}
-        onAdd={async entry=>{
-          if (editing) await editDailyEntry(entry);
-          else await saveDailyEntry(entry);
-          setAdding(false);setEditing(undefined);setQuery('');setFilter('All');
-        }} close={()=>{setAdding(false);setEditing(undefined);}}
-        onDelete={editing?{label:sharedEdit?'Remove from Daily':'Delete word',run:async()=>{
-          const name=displayForm(editing.word.e);
-          if (!window.confirm(sharedEdit?`Remove ${name} from Daily?`:`Delete ${name} from Daily and stop its reviews?`)) return;
-          await deleteDailyEntry(editing.word.id,sharedEdit);
-          setEditing(undefined);
-        }}:undefined}/>:<button onClick={()=>setAdding(true)}><Plus size={16}/> Add word</button>):
+      {deck===DAILY_DECK_ID?(adding?<DailyForm registry={registry} onAdd={async entry=>{
+        await saveDailyEntry(entry);
+        setAdding(false);setQuery('');setFilter('All');
+      }} close={()=>setAdding(false)}/>:<button onClick={()=>setAdding(true)}><Plus size={16}/> Add word</button>):
       <label className="checkbox"><input type="checkbox" checked={settings.customDecks.includes(deck)} onChange={event=>update({customDecks:event.target.checked?[...settings.customDecks,deck]:settings.customDecks.filter(id=>id!==deck)})}/>Study new words from this deck (they come before JLPT words)</label>}
     </section>}
+    {editing&&<DailyForm key={editing.word.id} registry={registry} editing={editing}
+      onAdd={async entry=>{await editDailyEntry(entry);setEditing(undefined);}}
+      close={()=>setEditing(undefined)}
+      onDelete={{label:sharedEdit?'Remove from Daily':'Delete word',run:async()=>{
+        const name=displayForm(editing.word.e);
+        if (!window.confirm(sharedEdit?`Remove ${name} from Daily?`:`Delete ${name} from Daily and stop its reviews?`)) return;
+        await deleteDailyEntry(editing.word.id,sharedEdit);
+        setEditing(undefined);
+      }}}/>}
     {error&&<p role="alert">{error}</p>}
     <p className="result-count">{count.toLocaleString()} {tab==='words'?(count===1?'word':'words'):(count===1?'grammar point':'grammar points')}</p>
     <div className="browse-grid">{tab==='words'?words.slice(0,page).map(entry=><article className="panel browse-card" key={entry.word.id}

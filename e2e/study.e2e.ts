@@ -146,6 +146,8 @@ test('the caught-up screen exits from its bottom action without a top progress b
   await setup(page,0);
   await expect(page.getByRole('heading',{name:"You're all caught up"})).toBeVisible();
   await expect(page.getByRole('progressbar',{name:'Session progress'})).toHaveCount(0);
+  const actions=page.locator('.summary-actions').getByRole('button');
+  await expect(actions).toHaveText(['Learn 5 more words','Back to home']);
   await page.getByRole('button',{name:'Back to home'}).click();
   await expect(page.getByRole('heading',{name:'All done for today'})).toBeVisible();
 });
@@ -201,14 +203,16 @@ test('Daily edits a bundled word and keeps it deleted after reload',async({page}
   await daily.click();
   const card=page.locator('.browse-card').filter({has:page.getByRole('button',{name:'立ち食い',exact:true})});
   await card.getByRole('button',{name:'Edit',exact:true}).click();
-  const editor=page.getByRole('form',{name:'Edit Daily word'});
-  await expect(editor).toBeFocused();
+  const editor=page.getByRole('dialog',{name:'Edit 立ち食い'});
+  await expect(editor).toBeVisible();
+  await expect(editor.getByRole('heading',{name:'Edit 立ち食い'})).toBeFocused();
   const meaning=editor.getByLabel('Meaning',{exact:true});
   expect(await meaning.evaluate(input=>parseFloat(getComputedStyle(input).fontSize))).toBeGreaterThanOrEqual(16);
   await expect(meaning).toHaveCSS('user-select','text');
   await expect(card).toHaveCSS('user-select','none');
   await meaning.fill('standing up to eat');
-  await page.getByRole('button',{name:'Save changes'}).click();
+  await editor.getByRole('button',{name:'Save changes'}).click();
+  await expect(editor).toHaveCount(0);
   await expect(card.getByText('standing up to eat')).toBeVisible();
   await page.reload();
   await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();

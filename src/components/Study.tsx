@@ -327,5 +327,9 @@ function Summary({events,duration,early,next,home,resume,more,onKanji}:{
         {'byEar' in item&&item.byEar&&<Ear size={15}/>}<small>{item.meaning}</small></div>)}</div>)}
       {summary.known>0&&<p className="muted">Plus {summary.known} marked as already known.</p>}</>}
     {!early&&<p className="muted">{next&&(next<=new Date()?'A review is ready now. ':('Next review in '+formatInterval(next)+'. '))}New words unlock again tomorrow.</p>}
-  </div><div className="study-actions summary-actions"><button className="primary big" onClick={home}>Back to home</button>{early?<button className="big" onClick={resume}>Keep studying</button>:more&&<button className="big" onClick={more}>Learn 5 more words</button>}</div></>;
+  </div><div className="study-actions summary-actions">
+    {!early&&more&&<button className="big" onClick={more}>Learn 5 more words</button>}
+    <button className="primary big" onClick={home}>Back to home</button>
+    {early&&<button className="big" onClick={resume}>Keep studying</button>}
+  </div></>;
 }

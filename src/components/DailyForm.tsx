@@ -1,18 +1,13 @@
-import {useLayoutEffect,useRef,useState} from 'react';
+import {useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {isKana} from 'wanakana';
 import {displayForm,normalize} from '../lib/answer';
 import type {DailyEntry,Example,Registry,Word} from '../lib/data';
+import {useScrollLock} from './Common';
 
 export function DailyForm({registry,onAdd,close,editing,onDelete}:{registry:Registry;onAdd:(entry:DailyEntry)=>Promise<void>;close:()=>void;editing?:{word:Word;example?:Example};onDelete?:{label:string;run:()=>Promise<void>}}) {
   const [query,setQuery]=useState(editing?.word.e??''),[reading,setReading]=useState(editing?.word.r??''),[meaning,setMeaning]=useState(editing?.word.m??'');
   const [sentence,setSentence]=useState(editing?.example?.jp??''),[translation,setTranslation]=useState(editing?.example?.en??'');
   const [manual,setManual]=useState(!!editing),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const form=useRef<HTMLFormElement>(null);
-  useLayoutEffect(()=>{
-    if (!editing) return;
-    form.current?.scrollIntoView({block:'start'});
-    form.current?.focus({preventScroll:true});
-  },[editing]);
   const expression=query.trim(),search=normalize(expression);
   const matches=search?[...registry.words.values()].filter(word=>normalize(displayForm(word.e))===search||normalize(displayForm(word.r))===search).slice(0,8):[];
 
@@ -43,7 +38,7 @@ export function DailyForm({registry,onAdd,close,editing,onDelete}:{registry:Regi
     void add(existing?{id:existing.id}:{id,word:{id,e:expression,r,m:meaning.trim()},example});
   }
 
-  return <form ref={form} tabIndex={editing?-1:undefined} aria-label={editing?'Edit Daily word':'Add Daily word'} className="daily-form" onSubmit={event=>{event.preventDefault();if(manual&&!busy) create();}}>
+  const form=<form aria-label={editing?'Edit Daily word':'Add Daily word'} className="daily-form" onSubmit={event=>{event.preventDefault();if(manual&&!busy) create();}}>
     <label>Word<input autoFocus={!editing} value={query} onChange={event=>{setQuery(event.target.value);if(!editing) setManual(false);setError('');}} placeholder="e.g. 立ち食い" disabled={busy}/></label>
     {!manual&&matches.map(word=><button className="daily-match" type="button" key={word.id} disabled={busy} onClick={()=>void add({id:word.id})}>
       <span lang="ja">{displayForm(word.e)} · {displayForm(word.r)}</span><small>{word.m}</small>
@@ -61,4 +56,25 @@ export function DailyForm({registry,onAdd,close,editing,onDelete}:{registry:Regi
       {onDelete&&<button className="danger" type="button" onClick={()=>void perform(onDelete.run)} disabled={busy}>{onDelete.label}</button>}
     </div>
   </form>;
+  return editing?<DailyEditDialog word={displayForm(editing.word.e)} close={close} busy={busy}>{form}</DailyEditDialog>:form;
+}
+
+function DailyEditDialog({word,close,busy,children}:{word:string;close:()=>void;busy:boolean;children:ReactNode}) {
+  const dialog=useRef<HTMLDialogElement>(null),heading=useRef<HTMLHeadingElement>(null);
+  const titleId=useId();
+  useScrollLock();
+  useLayoutEffect(()=>{
+    const modal=dialog.current;
+    if (!modal) return;
+    heading.current?.setAttribute('autofocus','');
+    modal.showModal();
+    return ()=>{modal.close();};
+  },[]);
+  return <dialog ref={dialog} className="daily-edit-dialog" aria-labelledby={titleId} onCancel={event=>{
+    event.preventDefault();
+    if (!busy) close();
+  }}>
+    <h2 id={titleId} ref={heading} tabIndex={-1}>Edit <span lang="ja">{word}</span></h2>
+    {children}
+  </dialog>;
 }
