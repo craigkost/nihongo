@@ -59,17 +59,17 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
     void operation().catch(failure=>setError(String(failure)));
   }
   function filterReset(action:()=>void) {action();setPage(60);}
-  function foot(entry:Entry,listActions=true) {
+  function foot(entry:Entry,markAndAdvance?:()=>void,busy=false) {
     const item=data.items.get(entry.word.id);
     const daily=dailyIds.has(entry.word.id);
     return <Foot item={item} level={deckLevel&&!daily?0:entry.level} daily={daily} due={dueByItem.get(entry.word.id)}
-      addDaily={listActions&&!daily?()=>apply(()=>saveDailyEntry({id:entry.word.id})):undefined}
+      addDaily={!daily?()=>apply(()=>saveDailyEntry({id:entry.word.id})):undefined}
       edit={deck===DAILY_DECK_ID?()=>{setViewer(undefined);setAdding(false);setEditing(entry);}:undefined}
       learn={()=>apply(async()=>{
         await introduceWord(entry.word.id,entry.level,daily?'new':item?.byEar?'byEar':'new',undefined,entry.word.e);
         if (daily) studyWord(entry.word.id);
       })}
-      known={listActions?()=>apply(()=>markKnown(entry.word.id,entry.level)):undefined} reset={()=>apply(()=>resetItem(entry.word.id))}/>;
+      known={markAndAdvance??(()=>apply(()=>markKnown(entry.word.id,entry.level)))} busy={busy} reset={()=>apply(()=>resetItem(entry.word.id))}/>;
   }
   const levelProgress=useMemo(()=>{
     if (!deckLevel) return undefined;
@@ -122,30 +122,27 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
       })}</div>
     {!count&&<div className="panel empty">No matches. Try a different search or filter.</div>}
     {count>page&&<button className="show-more" onClick={()=>setPage(page+60)}>Show more</button>}
-    {viewer&&<Viewer entries={viewer.entries} first={viewer.first} settings={settings} update={update} close={()=>setViewer(undefined)} foot={entry=>foot(entry,false)} items={data.items} dailyIds={dailyIds} onKanji={onKanji}/>}
+    {viewer&&<Viewer entries={viewer.entries} first={viewer.first} settings={settings} update={update} close={()=>setViewer(undefined)} foot={foot} onKanji={onKanji}/>}
   </main>;
 }
-function Foot({item,level,daily,due,addDaily,edit,learn,known,reset}:{item?:Item;level:number;daily?:boolean;due?:Date;addDaily?:()=>void;edit?:()=>void;learn?:()=>void;known?:()=>void;reset:()=>void}) {
+function Foot({item,level,daily,due,addDaily,edit,learn,known,reset,busy=false}:{item?:Item;level:number;daily?:boolean;due?:Date;addDaily?:()=>void;edit?:()=>void;learn?:()=>void;known?:()=>void;reset:()=>void;busy?:boolean}) {
   return <div className="word-foot"><div className="chips"><Tag tone={item?.status==='known'?'green':item?.status==='learning'?'accent':item?.status==='queued'?'purple':'neutral'}>{item?labels[item.status]:'New'}</Tag>
     {!!level&&<Tag>N{level}</Tag>}{daily&&<Tag tone="purple">Daily</Tag>}{due&&<small>{+due<=Date.now()?'due now':'due '+formatInterval(due)}</small>}</div>
-    <div>{edit&&<button onClick={edit}>Edit</button>}{addDaily&&<DailyButton onClick={addDaily}/>}
-      {known&&item?.status!=='known'&&<button onClick={known}><CheckCheck size={15}/> Known</button>}
-      {learn&&item?.status!=='learning'&&<button onClick={learn}><Sparkles size={14}/> {daily?(item?.status==='known'?'Put back into review':'Study now'):'Learn'}</button>}
-      {item&&<button aria-label="Reset progress" onClick={reset}><RotateCcw size={15}/></button>}</div>
+    <div>
+      {known&&item?.status!=='known'&&<button disabled={busy} onClick={known}><CheckCheck size={15}/> Known</button>}
+      {addDaily&&<button aria-label="Add to Daily" disabled={busy} onClick={addDaily}><Plus size={16} aria-hidden="true"/> Daily</button>}
+      {learn&&item?.status!=='learning'&&<button disabled={busy} onClick={learn}><Sparkles size={14}/> {daily?(item?.status==='known'?'Put back into review':'Study now'):'Learn'}</button>}
+      {item&&<button aria-label="Reset progress" disabled={busy} onClick={reset}><RotateCcw size={15}/></button>}
+      {edit&&<button disabled={busy} onClick={edit}>Edit</button>}
+    </div>
   </div>;
-}
-function DailyButton({added=false,disabled=false,onClick}:{added?:boolean;disabled?:boolean;onClick:()=>void}) {
-  const Icon=added?CheckCheck:Plus;
-  return <button aria-label={added?'Added to Daily':'Add to Daily'} disabled={added||disabled} onClick={onClick}>
-    <Icon size={16} aria-hidden="true"/> Daily
-  </button>;
 }
 
 const viewerGap=10;
 const viewerTransitionMs=220;
 
-function Viewer({entries,first,settings,update,close,foot,items,dailyIds,onKanji}:{
-  entries:Entry[];first:Entry;settings:Settings;update:(patch:Partial<Settings>)=>void;close:()=>void;foot:(entry:Entry)=>React.ReactNode;items:Map<string,Item>;dailyIds:Set<string>;onKanji:OpenKanji;
+function Viewer({entries,first,settings,update,close,foot,onKanji}:{
+  entries:Entry[];first:Entry;settings:Settings;update:(patch:Partial<Settings>)=>void;close:()=>void;foot:(entry:Entry,markAndAdvance:()=>void,busy:boolean)=>React.ReactNode;onKanji:OpenKanji;
 }) {
   const [order,setOrder]=useState(()=>settings.browseShuffle?shuffledFrom(entries,first):entries);
   const [index,setIndex]=useState(()=>settings.browseShuffle?0:entries.indexOf(first)),[shown,setShown]=useState(false);
@@ -153,15 +150,7 @@ function Viewer({entries,first,settings,update,close,foot,items,dailyIds,onKanji
   const gesture=useRef<{x:number;y:number;at:number;id:number;axis?:'x'|'y'}|null>(null),lastDrag=useRef(-Infinity),locked=useRef(false);
   const stack=useRef<HTMLDivElement>(null);
   const [error,setError]=useState('');
-  const entry=order[index],known=items.get(entry.word.id)?.status==='known';
-  const hasNext=index+1<order.length;
-  const [savingDaily,setSavingDaily]=useState(false);
-  async function addToDaily() {
-    setSavingDaily(true);setError('');
-    try {await saveDailyEntry({id:entry.word.id});}
-    catch (failure) {setError(failure instanceof Error?failure.message:String(failure));}
-    finally {setSavingDaily(false);}
-  }
+  const entry=order[index],hasNext=index+1<order.length;
   useScrollLock();
   async function move(delta:number,mark=false) {
     if (locked.current||gesture.current) return;
@@ -237,20 +226,15 @@ function Viewer({entries,first,settings,update,close,foot,items,dailyIds,onKanji
             onPointerUp={active?event=>finish(event):undefined} onPointerCancel={active?event=>finish(event,true):undefined}
             onClick={active?event=>{if(!moving&&settings.browseQuiz&&!isControl(event.target)&&performance.now()-lastDrag.current>350) setShown(!shown);}:undefined}>
             <div className="stage word-stage"><Japanese expression={card.word.e} reading={card.word.r} onKanji={revealed?onKanji:undefined}/></div>
-            {revealed?<><WordAnswer word={card.word} example={card.example}/><div className="viewer-foot">{foot(card)}</div></>:
+            {revealed?<WordAnswer word={card.word} example={card.example}/>:
               <button className="reveal-box" onClick={()=>setShown(true)}><EyeOff size={22}/><strong>Tap to reveal</strong><small>reading · meaning · example</small></button>}
+            <div className="viewer-foot">{foot(card,()=>void move(1,true),moving)}</div>
           </div>;
         })}
       </div>
       {error&&<p className="viewer-error" role="alert">{error}</p>}
       <footer>
         <button className="round" disabled={moving||!index} aria-label="Previous word" onClick={()=>void move(-1)}><ChevronLeft size={20}/></button>
-        <div className="viewer-actions">
-          <DailyButton added={dailyIds.has(entry.word.id)} disabled={moving||savingDaily} onClick={()=>void addToDaily()}/>
-          <button className={known?'':'primary'} disabled={moving} onClick={()=>known&&!hasNext?close():void move(1,!known)}>
-            <CheckCheck size={17}/>{known?(hasNext?'Known · Next':'Done'):'I know this'}
-          </button>
-        </div>
         <button className="round" disabled={moving||!hasNext} aria-label="Next word" onClick={()=>void move(1)}><ChevronRight size={20}/></button>
       </footer>
     </div>

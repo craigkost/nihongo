@@ -170,7 +170,7 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .grammar-list-card p {margin-top:8px}
 .grammar-list-card .example {margin:8px 0}
 .word-foot {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;margin-top:12px;padding-top:6px;border-top:1px solid var(--border)}
-.word-foot>div:last-child {display:flex;margin-left:auto;align-items:center;gap:2px}
+.word-foot>div:last-child {display:flex;margin-left:auto;align-items:center;flex-wrap:wrap;gap:2px}
 .word-foot button {font-size:.77rem;padding:4px 7px;border-color:transparent;color:var(--accent)}
 .show-more {display:flex;margin:16px auto}
 .custom-deck {margin-top:12px}
@@ -267,8 +267,6 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .viewer-overlay {background:var(--bg);overflow-x:clip}
 .viewer {max-width:584px;margin:auto;padding:calc(7px + var(--safe-top)) 12px max(10px,var(--safe-bottom));height:100dvh;display:flex;flex-direction:column;gap:8px}
 .viewer header,.viewer footer {display:flex;align-items:center;justify-content:space-between;gap:7px;color:var(--muted);font-size:.85rem}
-.viewer-actions {display:flex;gap:6px}
-.viewer-actions button {padding-inline:8px;white-space:nowrap}
 .viewer-stack {position:relative;display:grid;flex:1;min-height:0;min-width:0;overflow:clip}
 .viewer-stack>.study-card {grid-area:1/1;min-width:0}
 .viewer-card {touch-action:pan-y;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
