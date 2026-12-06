@@ -267,6 +267,8 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .viewer-overlay {background:var(--bg);overflow-x:clip}
 .viewer {max-width:584px;margin:auto;padding:calc(7px + var(--safe-top)) 12px max(10px,var(--safe-bottom));height:100dvh;display:flex;flex-direction:column;gap:8px}
 .viewer header,.viewer footer {display:flex;align-items:center;justify-content:space-between;gap:7px;color:var(--muted);font-size:.85rem}
+.viewer-actions {display:flex;gap:6px}
+.viewer-actions button {padding-inline:8px;white-space:nowrap}
 .viewer-stack {position:relative;display:grid;flex:1;min-height:0;min-width:0;overflow:clip}
 .viewer-stack>.study-card {grid-area:1/1;min-width:0}
 .viewer-card {touch-action:pan-y;transition:transform .22s cubic-bezier(.2,.8,.3,1)}

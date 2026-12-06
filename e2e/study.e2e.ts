@@ -291,6 +291,12 @@ test('Browse marks known words and advances through the selected level',async({p
   const viewer=page.getByRole('dialog',{name:'Word viewer'});
   const stage=viewer.locator('.viewer-card:not([inert]) .word-stage');
   await expect(stage).toHaveText(first!);
+  const actions=viewer.locator('.viewer-actions');
+  const daily=actions.getByRole('button',{name:'Add to Daily'});
+  await expect(daily).toHaveText('Daily');
+  await daily.click();
+  await expect(actions.getByRole('button',{name:'Added to Daily'})).toBeDisabled();
+  await expect(actions.getByRole('button',{name:'I know this'})).toBeVisible();
   await viewer.getByRole('button',{name:'I know this'}).click();
   await expect(stage).toHaveText(second!);
   await viewer.getByRole('button',{name:'I know this'}).click();
