@@ -34,7 +34,14 @@ export function DailyForm({registry,onAdd,close,editing,onDelete}:{registry:Regi
       return;
     }
     const id=editing?.word.id??expression+'|'+r;
-    const example=sentence.trim()?{jp:sentence.trim(),en:translation.trim()}:null;
+    const prior=editing?.example;
+    const jp=sentence.trim(),en=translation.trim();
+    const example:Example|null=jp?{jp,en}:null;
+    if (example&&prior?.source) {
+      const sameJapanese=jp===prior.jp;
+      if (sameJapanese) example.match=prior.match;
+      example.source={...prior.source,adapted:prior.source.adapted||!sameJapanese||en!==prior.en};
+    }
     void add(existing?{id:existing.id}:{id,word:{id,e:expression,r,m:meaning.trim()},example});
   }
 

@@ -76,8 +76,18 @@ export function Japanese({expression,reading='',onKanji,ruby=false}:{expression:
   })}</span>;
 }
 export function ExampleBox({example,word}:{example:Example;word?:Word}) {
-  const highlight=word?findHighlight(example.jp,word.e,word.r):null;
-  return <div className="example"><div className="example-line"><span lang="ja">{highlight?<>{example.jp.slice(0,highlight[0])}<strong>{example.jp.slice(...highlight)}</strong>{example.jp.slice(highlight[1])}</>:example.jp}</span><Audio text={example.jp} small/></div><small>{example.en}</small></div>;
+  const index=example.match?example.jp.indexOf(example.match):-1;
+  const highlight=index>=0&&example.match?[index,index+example.match.length] as const:word?findHighlight(example.jp,word.e,word.r):null;
+  const source=example.source;
+  return <div className="example">
+    <div className="example-line"><span lang="ja">{highlight?<>{example.jp.slice(0,highlight[0])}<strong>{example.jp.slice(...highlight)}</strong>{example.jp.slice(highlight[1])}</>:example.jp}</span><Audio text={example.jp} small/></div>
+    <small>{example.en}</small>
+    {source&&Number.isSafeInteger(source.jpId)&&Number.isSafeInteger(source.enId)&&<small className="example-source">
+      {source.adapted?'Adapted from Tatoeba':'Tatoeba'} · <a href={`https://tatoeba.org/en/sentences/show/${source.jpId}`} target="_blank" rel="noreferrer">JP{typeof source.jpAuthor==='string'&&source.jpAuthor?' by '+source.jpAuthor:''}</a>
+      {' · '}<a href={`https://tatoeba.org/en/sentences/show/${source.enId}`} target="_blank" rel="noreferrer">EN{typeof source.enAuthor==='string'&&source.enAuthor?' by '+source.enAuthor:''}</a>
+      {' · '}<a href="https://creativecommons.org/licenses/by/2.0/fr/" target="_blank" rel="noreferrer">CC BY 2.0 FR</a>
+    </small>}
+  </div>;
 }
 export function WordAnswer({word,example,compact=false}:{word:Word;example?:Example;compact?:boolean}) {
   const e=displayForm(word.e),r=displayForm(word.r);

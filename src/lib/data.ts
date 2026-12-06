@@ -2,7 +2,10 @@ import {memo,LEVELS,delay} from './util';
 export interface Word {id:string;e:string;r:string;m:string}
 export interface DailyEntry {id:string;word?:Word;example?:Example|null;removed?:true}
 export const DAILY_DECK_ID='daily';
-export interface Example {jp:string;en:string}
+export interface Example {
+  jp:string;en:string;match?:string;
+  source?:{jpId:number;jpAuthor:string;enId:number;enAuthor:string;adapted?:boolean};
+}
 export interface Deck {id:string;name:string;description:string;source:string;createdAt:string;entries:{id:string;example?:Example}[]}
 export interface GrammarPoint {id:string;level:number;pattern:string;meaning:string;notes:string;examples:Example[]}
 export function parseCloze(jp:string) {
@@ -20,9 +23,10 @@ async function getJson<T>(path:string):Promise<T> {
   return response.json();
 }
 export const loadRegistry=memo(async()=>{
-  const [lists,custom,collection]=await Promise.all([
+  const [lists,custom,collection,tatoeba]=await Promise.all([
     Promise.all(LEVELS.map(level=>getJson<Word[]>(`data/vocab-n${level}.json`))),
     getJson<Word[]>('data/words-custom.json'),getJson<{decks:Deck[]}>('data/decks.json'),
+    getJson<Record<string,Example>>('data/tatoeba-examples.json'),
   ]);
   const words=new Map<string,Word>(), levels=new Map<string,number>(), examples=new Map<string,Example>();
   lists.forEach((list,index)=>list.forEach(word=>{words.set(word.id,word);levels.set(word.id,LEVELS[index]);}));
@@ -31,6 +35,7 @@ export const loadRegistry=memo(async()=>{
   decks.forEach(deck=>deck.entries.forEach(entry=>{
     if (entry.example&&!examples.has(entry.id)) examples.set(entry.id,entry.example);
   }));
+  for (const [id,example] of Object.entries(tatoeba)) if (words.has(id)&&!examples.has(id)) examples.set(id,example);
   return {words,levels,lists,decks,examples};
 });
 export type Registry=Awaited<ReturnType<typeof loadRegistry>>;

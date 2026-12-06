@@ -171,6 +171,23 @@ describe('storage and scheduling',()=>{
   });
 });
 
+it('bundles valid attributed examples and preserves the approved sentence pairs',()=>{
+  const examples=JSON.parse(readFileSync('public/data/tatoeba-examples.json','utf8')) as Record<string,import('../src/lib/data').Example>;
+  const ids=new Set(lists.flat().map(word=>word.id));
+  for (const [id,example] of Object.entries(examples)) {
+    expect(ids.has(id)).toBe(true);
+    expect(example.match&&example.jp.includes(example.match)).toBeTruthy();
+    expect(example.en.length).toBeGreaterThan(0);
+    expect(example.source?.jpId).toBeGreaterThan(0);
+    expect(example.source?.enId).toBeGreaterThan(0);
+  }
+  expect(examples['切符|きっぷ'].source?.jpId).toBe(142091);
+  expect(examples['間に合う|まにあう']).toMatchObject({match:'間に合った',source:{jpId:225775,enId:63113}});
+  expect(examples['そろそろ|そろそろ'].source?.jpId).toBe(204462);
+  expect(examples['アイスクリーム|アイスクリーム'].source?.jpId).toBe(234693);
+  expect(examples['立ち寄る|たちよる']).toMatchObject({match:'立ち寄った',source:{jpId:111920,enId:291758}});
+});
+
 describe('queues and session reports',()=>{
   it('prioritizes placements then custom decks and applies level and kana settings',()=>{
     const registry:Registry={lists:[[meet,apple],[book,kana,other],[],[],[]],

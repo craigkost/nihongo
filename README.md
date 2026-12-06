@@ -37,6 +37,14 @@ node scripts/build-kanji.mjs /path/to/kanjivg
 
 The bundled grammar collection contains 175 original grammar points with two cloze exercises each across all five levels. It is a starter curriculum and does not yet cover the PRD's full grammar inventory.
 
+## Example sentences
+
+[Kizami's attributed example pairs](https://tatoeba.org/en/downloads) come from Tatoeba's Japanese indices and detailed Japanese and English sentence exports under CC BY 2.0 FR. Existing custom examples take priority. To regenerate, put `jpn_indices.tar.bz2`, `jpn_sentences_detailed.tsv.bz2`, and `eng_sentences_detailed.tsv.bz2` in an exports folder and run:
+
+```sh
+python3 scripts/import-tatoeba.py /path/to/exports
+```
+
 ## Daily vocabulary
 
 In **Browse → Daily**, select **Add word** to look up an existing entry or create one with a reading and meaning. You can also select **Add to Daily** on a vocabulary card. Daily entries share the original word's schedule across decks. New Daily words come before new JLPT words within your daily limit, and **Study now** starts a word immediately. Browser backups include the words and memberships you add.

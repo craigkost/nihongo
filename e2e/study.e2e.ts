@@ -261,3 +261,16 @@ test('Browse swipes the full incoming card into place before release',async({pag
   await viewer.getByRole('button',{name:'Quiz',exact:true}).click();
   await expect(viewer.locator('.word-answer')).toHaveCount(0);
 });
+
+
+test('Browse highlights the indexed inflection and links to Tatoeba',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
+  await page.locator('.deck-filters').getByRole('button',{name:'N4',exact:true}).click();
+  await page.getByRole('textbox',{name:'Search kanji, reading, or English'}).fill('間に合う');
+  await page.getByRole('button',{name:'間に合う',exact:true}).click();
+  const answer=page.getByRole('dialog',{name:'Word viewer'}).locator('.viewer-card:not([inert]) .example');
+  await expect(answer.locator('strong')).toHaveText('間に合った');
+  await expect(answer).toContainText('I just made it under the wire.');
+  await expect(answer.getByRole('link',{name:/^JP/})).toHaveAttribute('href','https://tatoeba.org/en/sentences/show/225775');
+});
