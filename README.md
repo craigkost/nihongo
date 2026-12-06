@@ -37,6 +37,12 @@ node scripts/build-kanji.mjs /path/to/kanjivg
 
 The bundled grammar collection contains 175 original grammar points with two cloze exercises each across all five levels. It is a starter curriculum and does not yet cover the PRD's full grammar inventory.
 
+## Daily vocabulary
+
+In **Browse → Daily**, select **Add word** to look up an existing entry or create one with a reading and meaning. You can also select **Add to Daily** on a vocabulary card. Daily entries share the original word's schedule across decks. New Daily words come before new JLPT words within your daily limit, and **Study now** starts a word immediately. Browser backups include the words and memberships you add.
+
+Kana-only vocabulary is included by default. You can change this under **Settings → Study**.
+
 ## Add a custom deck
 
 Create a JSON draft with `name`, optional `description` and `source`, and `words`. Each word has `e` (dictionary form), `r` (kana), `m` (English meaning), and an optional `example` with `jp` and `en`.

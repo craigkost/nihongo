@@ -1,1 +1,20 @@
-{"decks":[]}
+{
+  "decks": [
+    {
+      "id": "daily",
+      "name": "Daily",
+      "description": "Words you want to use in daily life.",
+      "source": "",
+      "createdAt": "2026-12-06T03:50:02.043Z",
+      "entries": [
+        {
+          "id": "立ち食い|たちぐい",
+          "example": {
+            "jp": "駅の近くに立ち食いそばの店があります。",
+            "en": "There’s a stand-up soba shop near the station."
+          }
+        }
+      ]
+    }
+  ]
+}

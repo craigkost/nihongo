@@ -42,7 +42,7 @@ export function Settings({value,update,reload,placement}:{
         <label className="setting-row">Target retention <select value={value.retention} onChange={event=>update({retention:+event.target.value})}>{[.8,.85,.9,.95].map(rate=><option value={rate} key={rate}>{rate*100}%</option>)}</select></label>
         <p className="muted">Higher retention means you forget less but get more reviews. 90% is a good balance.</p>
         <label className="checkbox"><input type="checkbox" checked={value.silentModeReminder} onChange={event=>update({silentModeReminder:event.target.checked})}/> Remind me about the iPhone silent switch when audio plays</label>
-        <label className="checkbox"><input type="checkbox" checked={value.includeKanaWords} onChange={event=>update({includeKanaWords:event.target.checked})}/> Include kana-only words (off by default, since they have no kanji to read)</label>
+        <label className="checkbox"><input type="checkbox" checked={!value.excludeKanaOnlyWords} onChange={event=>update({excludeKanaOnlyWords:!event.target.checked})}/> Include kana-only words</label>
         <button disabled={tips} onClick={()=>{resetTips();setTips(true);}}>{tips?'Tips will show again':'Show tips again'}</button>
         <p className="muted">Explanations shown during your first few lessons</p>
       </Section>

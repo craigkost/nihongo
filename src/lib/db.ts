@@ -1,3 +1,4 @@
+import type {DailyEntry} from './data';
 import Dexie,{type Table} from 'dexie';
 import type {Card} from 'ts-fsrs';
 export type CardKind='read'|'write'|'grammar';
@@ -8,16 +9,16 @@ export interface Item {id:string;type:'word'|'grammar';level:number;status:'queu
 export interface ReviewLogRow {id?:number;cardId:string;kind:CardKind;rating:Grade;result:string;at:number}
 export interface Settings {
   vocabLevel:number;includeJlpt:boolean;customDecks:string[];grammarLevel:number;newWordsPerDay:number;newGrammarPerDay:number;
-  retention:number;includeKanaWords:boolean;theme:'system'|'light'|'dark';answerMode:'type'|'speed';browseShuffle:boolean;
+  retention:number;excludeKanaOnlyWords:boolean;theme:'system'|'light'|'dark';answerMode:'type'|'speed';browseShuffle:boolean;
   browseQuiz:boolean;silentModeReminder:boolean;placementDone:boolean;
 }
 export const defaults:Settings={
   vocabLevel:5,includeJlpt:true,customDecks:[],grammarLevel:4,newWordsPerDay:10,newGrammarPerDay:2,retention:.9,
-  includeKanaWords:false,theme:'system',answerMode:'type',browseShuffle:false,browseQuiz:false,silentModeReminder:true,placementDone:false,
+  excludeKanaOnlyWords:false,theme:'system',answerMode:'type',browseShuffle:false,browseQuiz:false,silentModeReminder:true,placementDone:false,
 };
 export interface PlacementLevel {level:number;tested:number;read:number;byEar:number}
 export interface PlacementResult {at:number;levels:PlacementLevel[]}
-type Meta={id:'settings';value:Settings}|{id:'placement';value:PlacementResult};
+type Meta={id:'settings';value:Settings}|{id:'placement';value:PlacementResult}|{id:'daily';value:DailyEntry[]};
 class KotobaDB extends Dexie {
   cards!:Table<StoredCard,string>;
   items!:Table<Item,string>;
@@ -34,6 +35,13 @@ export async function getSettings():Promise<Settings> {
   return {...defaults,...(row?.id==='settings'?row.value:{})};
 }
 export const saveSettings=(value:Settings)=>db.meta.put({id:'settings',value});
+export async function saveDailyEntry(entry:DailyEntry) {
+  await db.transaction('rw',db.meta,async()=>{
+    const row=await db.meta.get('daily');
+    const entries=row?.id==='daily'?row.value:[];
+    if (!entries.some(existing=>existing.id===entry.id)) await db.meta.put({id:'daily',value:[...entries,entry]});
+  });
+}
 export const tables=[db.cards,db.items,db.logs,db.meta] as const;
 export async function exportBackup() {
   return db.transaction('r',[...tables],async()=>({
@@ -52,7 +60,9 @@ export async function importBackup(raw:unknown) {
   });
   if (backup.items.some(item=>!item?.id||!['queued','learning','known'].includes(item.status)) ||
       backup.logs.some(log=>!log?.cardId||!Number.isFinite(log.at)||![1,2,3,4].includes(log.rating)) ||
-      backup.meta.some(row=>!row?.value||!['settings','placement'].includes(row.id))) throw new Error('Invalid backup records');
+      backup.meta.some(row=>!row?.value||!['settings','placement','daily'].includes(row.id)||
+        (row.id==='daily'&&(!Array.isArray(row.value)||row.value.some(entry=>!entry?.id||
+          (entry.word&&(entry.word.id!==entry.id||typeof entry.word.e!=='string'||typeof entry.word.r!=='string'||typeof entry.word.m!=='string'))))))) throw new Error('Invalid backup records');
   await db.transaction('rw',[...tables],async()=>{
     await Promise.all(tables.map(table=>table.clear()));
     await Promise.all([db.cards.bulkAdd(cards),db.items.bulkAdd(backup.items),db.logs.bulkAdd(backup.logs),db.meta.bulkAdd(backup.meta)]);

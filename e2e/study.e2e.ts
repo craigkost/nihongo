@@ -1,9 +1,11 @@
 import {expect,test,type Page} from '@playwright/test';
 
 async function setup(page:Page,words:number,grammar=0) {
+  await page.route('**/data/decks.json',route=>route.fulfill({json:{decks:[]}}));
   await page.goto('/');
   await page.getByRole('button',{name:'Not now'}).click();
   await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await page.getByLabel('Include kana-only words').uncheck();
   await page.getByLabel('New words per day').fill(String(words));
   await page.getByLabel('New grammar points per day').fill(String(grammar));
   await page.getByRole('button',{name:'Home',exact:true}).click();
@@ -154,9 +156,39 @@ test('mobile Browse keeps the standard deck choices on one row',async({page})=>{
   await expect(page.getByRole('button',{name:'Kotoba SRS home'})).toBeHidden();
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Browse'}).click();
   const decks=page.locator('.filter-line').first().getByRole('button');
-  await expect(decks).toHaveCount(6);
+  await expect(decks).toHaveCount(7);
   const rows=await decks.evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().top));
   expect(new Set(rows).size).toBe(1);
   await decks.filter({hasText:/^N1$/}).click();
   await expect(decks.filter({hasText:'N1'})).toHaveAttribute('aria-pressed','true');
+});
+
+
+test('Daily links existing words, saves new kana words, and studies a chosen word immediately',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
+  const deck=page.locator('.deck-filters');
+  const search=page.getByRole('textbox',{name:'Search kanji, reading, or English'});
+  await search.fill('会う');
+  const card=page.locator('.browse-card').filter({has:page.getByRole('button',{name:'会う',exact:true})});
+  await card.getByRole('button',{name:'Add to Daily'}).click();
+  await expect(card.getByText('Daily',{exact:true})).toBeVisible();
+  await expect(card.getByText('N5',{exact:true})).toBeVisible();
+  await deck.getByRole('button',{name:'Daily',exact:true}).click();
+  await search.clear();
+  await expect(page.getByRole('button',{name:'立ち食い',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Add word'}).click();
+  await page.getByLabel('Word',{exact:true}).fill('ぽちぽち');
+  await page.getByRole('button',{name:'Create an entry'}).click();
+  await expect(page.getByLabel('Reading',{exact:true})).toHaveValue('ぽちぽち');
+  await page.getByLabel('Meaning',{exact:true}).fill('clicking or tapping repeatedly');
+  await page.getByRole('button',{name:'Save to Daily'}).click();
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
+  await deck.getByRole('button',{name:'Daily',exact:true}).click();
+  const added=page.locator('.browse-card').filter({has:page.getByRole('button',{name:'ぽちぽち',exact:true})});
+  await added.getByRole('button',{name:'Study now'}).click();
+  await expect(page.getByText('clicking or tapping repeatedly',{exact:true})).toBeVisible();
+  await revealType(page);
+  await expect(page.locator('.word-stage')).toContainText('ぽちぽち');
 });

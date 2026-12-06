@@ -24,13 +24,14 @@ function flight(grade:Grade) {
   return {x:grade===1?-innerWidth*1.2:grade===3?innerWidth*1.2:0,y:grade===2?innerHeight:grade===4?-innerHeight:0};
 }
 
-export function Study({registry,settings,update,home,onKanji}:{
-  registry:Registry;settings:Settings;update:(patch:Partial<Settings>)=>void;home:()=>void;onKanji:OpenKanji;
+export function Study({registry,settings,update,home,onKanji,firstWord}:{
+  registry:Registry;settings:Settings;update:(patch:Partial<Settings>)=>void;home:()=>void;onKanji:OpenKanji;firstWord?:string;
 }) {
   const [step,setStep]=useState<Step>(),[events,setEvents]=useState<SessionEvent[]>([]),[remaining,setRemaining]=useState(0);
   const [early,setEarly]=useState(false),[undo,setUndo]=useState<Undo>(),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
   const [failure,setFailure]=useState(''),[more,setMore]=useState(false),[serial,setSerial]=useState(0),[restored,setRestored]=useState<ReviewFace>();
   const pos=useRef(0),extra=useRef({words:0,grammar:0}),pulled=useRef(new Set<string>()),misses=useRef(new Map<string,number>());
+  const preferredWord=useRef(firstWord);
   const started=useRef(Date.now()),locked=useRef(false),initial=useRef(false),latest=useRef(settings);
   latest.current=settings;
 
@@ -43,7 +44,9 @@ export function Study({registry,settings,update,home,onKanji}:{
     const now=new Date();
     const valid=allCards.filter(card=>card.kind==='grammar'?!!GRAMMAR_BY_ID.get(card.itemId)?.examples[card.example??0]:registry.words.has(card.itemId));
     const originalDue=valid.filter(card=>card.due<=now);
-    const due=originalDue[0] ?? valid.find(card=>pulled.current.has(card.id));
+    const immediate=originalDue.find(card=>card.kind!=='grammar'&&card.itemId===preferredWord.current);
+    preferredWord.current=undefined;
+    const due=immediate ?? originalDue[0] ?? valid.find(card=>pulled.current.has(card.id));
     const items=itemsById(rawItems),wordLimit=Math.max(0,current.newWordsPerDay+extra.current.words-wordsCount);
     const grammarLimit=Math.max(0,current.newGrammarPerDay+extra.current.grammar-grammarCount);
     const [newWord]=nextNewWords(registry,items,current,wordLimit),[newGrammar]=nextNewGrammar(items,current,grammarLimit);

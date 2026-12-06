@@ -1,11 +1,11 @@
 import {hasKanji} from './answer';
 import {GRAMMAR} from '../data/grammar';
-import {type Deck,type Example,type Registry,type Word} from './data';
+import {DAILY_DECK_ID,type Deck,type Example,type Registry,type Word} from './data';
 import {type Item,type Settings} from './db';
 import {LEVELS} from './util';
 
 export interface QueuedWord {word:Word;level:number;example?:Example;deck?:string;queued?:boolean;byEar?:boolean}
-export const isStudyable=(word:Word,settings:Settings)=>settings.includeKanaWords||hasKanji(word.e);
+export const isStudyable=(word:Word,settings:Settings)=>!settings.excludeKanaOnlyWords||hasKanji(word.e);
 export const itemsById=(items:Item[])=>new Map(items.map(item=>[item.id,item]));
 export function nextNewWords(registry:Registry,items:Map<string,Item>,settings:Settings,limit:number):QueuedWord[] {
   if (limit<=0) return [];
@@ -20,7 +20,7 @@ export function nextNewWords(registry:Registry,items:Map<string,Item>,settings:S
     if (item?.status==='queued') add(word,{queued:true,byEar:item.byEar});
     if (result.length>=limit) return result;
   }
-  for (const id of settings.customDecks) {
+  for (const id of [DAILY_DECK_ID,...settings.customDecks.filter(id=>id!==DAILY_DECK_ID)]) {
     const deck=registry.decks.find(candidate=>candidate.id===id);
     if (!deck) continue;
     for (const entry of deck.entries) {
@@ -51,7 +51,7 @@ function progress(ids:string[],items:Map<string,Item>) {
 export const customProgress=(deck:Deck,items:Map<string,Item>)=>progress(deck.entries.map(entry=>entry.id),items);
 export function deckProgress(registry:Registry,items:Map<string,Item>,settings:Settings) {
   return {
-    custom:registry.decks.map(deck=>({id:deck.id,label:deck.name,active:settings.customDecks.includes(deck.id),...customProgress(deck,items)})),
+    custom:registry.decks.map(deck=>({id:deck.id,label:deck.name,active:deck.id===DAILY_DECK_ID||settings.customDecks.includes(deck.id),...customProgress(deck,items)})),
     words:LEVELS.map(level=>({id:'w'+level,label:'N'+level,active:settings.includeJlpt&&level<=settings.vocabLevel,
       ...progress(registry.lists[5-level].filter(word=>isStudyable(word,settings)).map(word=>word.id),items)})),
     grammar:LEVELS.map(level=>({id:'g'+level,label:'N'+level,active:level>=settings.grammarLevel,

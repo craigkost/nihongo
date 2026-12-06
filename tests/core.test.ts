@@ -2,8 +2,8 @@ import 'fake-indexeddb/auto';
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {readFileSync,existsSync} from 'node:fs';
 import {acceptedForms,checkCloze,checkReading,checkWriting,displayForm,normalize} from '../src/lib/answer';
-import {fillCloze,loadRegistry,loadStrokes,parseCloze,StrokeLoadError,type Registry,type Word} from '../src/lib/data';
-import {db,defaults,exportBackup,getSettings,importBackup,resetEverything} from '../src/lib/db';
+import {fillCloze,loadRegistry,loadStrokes,parseCloze,StrokeLoadError,withDailyEntries,type Registry,type Word} from '../src/lib/data';
+import {db,defaults,exportBackup,getSettings,importBackup,resetEverything,saveDailyEntry} from '../src/lib/db';
 import {furigana} from '../src/lib/furigana';
 import {findHighlight} from '../src/lib/highlight';
 import {applyPlacement,continues,recommendLevel,sampleWords,summarizePlacement} from '../src/lib/placement';
@@ -120,6 +120,24 @@ describe('storage and scheduling',()=>{
     await expect(importBackup({...backup,cards:[backup.cards[0],backup.cards[0]]})).rejects.toThrow();
     expect(await db.cards.count()).toBe(2);
   });
+  it('backs up Daily words and links existing vocabulary without changing progress',async()=>{
+    const registry:Registry={words:new Map([[meet.id,meet]]),levels:new Map([[meet.id,5]]),lists:[[meet],[],[],[],[]],decks:[],examples:new Map()};
+    await introduceWord(meet.id,5,'new',now);
+    const before=await db.cards.toArray();
+    await saveDailyEntry({id:meet.id});
+    await saveDailyEntry({id:kana.id,word:kana});
+    await saveDailyEntry({id:kana.id,word:kana});
+    expect(await db.cards.toArray()).toEqual(before);
+    const backup=await exportBackup();
+    await resetEverything();
+    await importBackup(backup);
+    const daily=await db.meta.get('daily');
+    if (daily?.id!=='daily') throw new Error('Daily entries missing from backup');
+    const merged=withDailyEntries(registry,daily.value);
+    expect(merged.decks[0].entries.map(entry=>entry.id)).toEqual([meet.id,kana.id]);
+    expect(merged.levels.get(meet.id)).toBe(5);
+    expect(nextNewWords(merged,itemsById(await db.items.toArray()),defaults,2).map(entry=>entry.word.id)).toEqual([kana.id]);
+  });
   it('preserves existing placements, queues misses, and saves the starting level',async()=>{
     await introduceWord(meet.id,5,'new',now);
     const before=await db.items.get(meet.id);
@@ -145,7 +163,8 @@ describe('queues and session reports',()=>{
     const items=itemsById([{id:apple.id,type:'word',level:5,status:'queued',byEar:true,updatedAt:0}]);
     const settings={...defaults,vocabLevel:4,customDecks:['custom']};
     expect(nextNewWords(registry,items,settings,6).map(entry=>entry.word.id)).toEqual([apple.id,kana.id,book.id,other.id]);
-    expect(nextNewWords(registry,items,{...settings,customDecks:[]},6).map(entry=>entry.word.id)).toEqual([apple.id,book.id,other.id]);
+    expect(nextNewWords(registry,items,{...settings,customDecks:[],excludeKanaOnlyWords:true},6).map(entry=>entry.word.id)).toEqual([apple.id,book.id,other.id]);
+    expect(nextNewWords(registry,items,{...settings,customDecks:[]},6).map(entry=>entry.word.id)).toContain(kana.id);
     expect(nextNewGrammar(items,{...settings,grammarLevel:5},1000).every(point=>point.level===5)).toBe(true);
   });
   it('uses grammar in slot five and reviews between lessons',()=>{
