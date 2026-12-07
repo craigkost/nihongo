@@ -67,9 +67,6 @@ export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>voi
         <button ref={closeButton} className="round" onClick={close} aria-label="Close stroke order"><X size={20}/></button>
       </header>
       <KanjiPicker target={target} index={index} onSelect={setIndex}/>
-      <div className="drawing-instruction">
-        <button className="link stroke-details-link" onClick={()=>{setPlaying(false);setDetails(true);}}>Kanji details</button>
-      </div>
       {error?<div className="stroke-state"><p>Couldn't load the stroke order for {ch}. Check the connection and try again.</p><button onClick={()=>setRetry(value=>value+1)}>Try again</button></div>:
         data===null?<div className="stroke-state">No stroke order data for {ch}.</div>:!data?<div className="drawing-board stroke-drawing pulse" aria-label="Loading stroke order"/>:
         <><svg className="drawing-board stroke-drawing" role="img" aria-label={`Stroke order for ${ch}`} viewBox="0 0 109 109">
@@ -84,8 +81,11 @@ export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>voi
           <button className="round" aria-label="Show stroke numbers" aria-pressed={numbers} onClick={()=>setNumbers(!numbers)}><Hash size={18}/></button></div>
         <div className="stroke-frames">{data.s.map((_,i)=><button key={i} ref={i+1===count?activeFrame:undefined} className={i+1===count?'active':''} aria-label={'Show through stroke '+(i+1)} onClick={()=>step(i+1)}>
           <span>{i+1}</span><svg viewBox="0 0 109 109" aria-hidden="true">{data.s.slice(0,i+1).map((path,j)=><path key={j} className={i===j?'ink recent':'ghost'} d={path}/>)}</svg>
-        </button>)}</div>
-        <button className="primary stroke-draw-action" onClick={()=>{setPlaying(false);setDrawing(true);}}><Pencil size={16}/> Draw</button></>}
+        </button>)}</div></>}
+      <div className="stroke-actions" role="group" aria-label="Kanji actions">
+        <button onClick={()=>{setPlaying(false);setDetails(true);}}>Kanji details</button>
+        {data&&!error&&<button onClick={()=>{setPlaying(false);setDrawing(true);}}><Pencil size={16}/> Draw</button>}
+      </div>
     </div>
     {details&&<dialog ref={detailDialog} className="drawing-page" aria-label="Kanji details" onCancel={event=>{event.preventDefault();setDetails(false);}}>
       <main className="page narrow kanji-from-stroke">

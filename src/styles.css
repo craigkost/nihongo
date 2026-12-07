@@ -275,8 +275,8 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .viewer-foot {margin-top:auto}
 .reveal-box {flex:none;align-self:center;display:flex;flex-direction:column;padding:14px 25px;margin:14px 0;border:1px dashed var(--accent);color:var(--accent);background:var(--accent-soft)}
 .drawing-page.stroke-overlay {z-index:30;animation:fade-up .2s ease backwards}
-.stroke-details-link {min-height:32px;padding:4px 8px;font-size:.84rem}
-.stroke-draw-action {justify-self:center;width:var(--drawing-width)}
+.stroke-actions {justify-self:center;width:var(--drawing-width);display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;padding-top:12px;border-top:1px solid var(--border)}
+.stroke-actions button {flex:1 0 auto}
 .kanji-from-stroke {padding-top:14px}
 .drawing-board.stroke-drawing {touch-action:auto}
 @media(max-height:700px) {
@@ -387,3 +387,6 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 
 .kanji-related-word {display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-height:40px;padding-block:8px}
 .kanji-related-word .tag {margin-left:auto}
+
+.kanji-practice {display:grid;gap:10px}
+.kanji-practice p {margin:0}

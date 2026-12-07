@@ -68,11 +68,14 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
         <div><dt>On’yomi</dt><dd lang="ja">{reading?.on.join('、')||'—'}</dd></div>
         <div><dt>Kun’yomi</dt><dd lang="ja">{reading?.kun.join('、')||'—'}</dd></div>
       </dl>
+    </section>
+    <section className="panel kanji-practice" aria-labelledby="kanji-practice-title">
+      <h2 id="kanji-practice-title">Drawing practice</h2>
       <div className="button-row">
         <button onClick={()=>onKanji(kanjiTarget)}>Stroke order</button>
         <button className="primary" onClick={()=>setDrawing(true)}><PenLine size={16}/> Draw</button>
       </div>
-      <h2>Drawing progress</h2>
+      <h3>Drawing progress</h3>
       <p className="muted">{progressError?'Drawing progress couldn’t be loaded.':result?
         `${result.attempts} ${result.attempts===1?'attempt':'attempts'} · Last result: ${result.lastVerdict}`:'No attempts yet.'}</p>
     </section>
