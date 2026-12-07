@@ -367,11 +367,15 @@ test('stroke order opens drawing on the selected kanji and returns to it',async(
   await page.getByRole('button',{name:'立ち食い',exact:true}).click();
   await page.getByRole('button',{name:'Stroke order for 立',exact:true}).click();
   const stroke=page.getByRole('dialog',{name:'Kanji stroke order'});
+  await expect(stroke.getByRole('heading',{name:'Stroke order'})).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(stroke.getByRole('button',{name:'Close stroke order'})).toBeFocused();
   await stroke.getByRole('button',{name:'食',exact:true}).click();
   await expect(stroke.getByRole('img',{name:'Stroke order for 食'})).toBeVisible();
   await stroke.getByRole('button',{name:'Show through stroke 3',exact:true}).click();
   await stroke.getByRole('button',{name:'Kanji details'}).click();
   const profile=page.getByRole('dialog',{name:'Kanji details'});
+  await expect(profile.getByRole('heading',{name:'Kanji details'})).toBeFocused();
   await expect(profile.getByRole('heading',{name:'食',exact:true})).toHaveCSS('font-weight','400');
   await expect(profile.locator('.kanji-readings')).toContainText('ショク');
   await expect(profile.getByRole('heading',{name:/Related words/})).toBeVisible();
@@ -386,6 +390,7 @@ test('stroke order opens drawing on the selected kanji and returns to it',async(
   const viewerBoard=await stroke.getByRole('img',{name:'Stroke order for 食'}).boundingBox();
   await stroke.getByRole('button',{name:'Draw',exact:true}).click();
   const drawing=page.getByRole('dialog',{name:'Draw kanji'});
+  await expect(drawing.getByRole('heading',{name:'Draw kanji'})).toBeFocused();
   const drawBoard=drawing.getByRole('img',{name:'Drawing grid for 食'});
   await expect(drawBoard).toBeVisible();
   await expect(drawing.getByRole('button',{name:'食',exact:true})).toHaveAttribute('aria-pressed','true');

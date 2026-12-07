@@ -83,7 +83,7 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
       onPointerUp={finishSwipe}
       onClickCapture={event=>{if (suppressClick.current&&event.detail>0) {event.preventDefault();event.stopPropagation();}}}>
       <header className="drawing-header">
-        <h1>Kanji details</h1>
+        <h1 tabIndex={-1}>Kanji details</h1>
         <button className="round" aria-label="Close kanji details" onClick={backToStroke??(()=>select())}><X size={20}/></button>
       </header>
       {sequence.length>1&&position>=0&&<div className="kanji-profile-nav" role="group" aria-label="Browse kanji">

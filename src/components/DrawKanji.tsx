@@ -11,11 +11,12 @@ export function DrawKanji({target,close,returnLabel='Back to Browse'}:{target:Ka
   const characters=[...target.expression];
   const [index,setIndex]=useState(hasKanji(characters[target.index]??'')?target.index:characters.findIndex(hasKanji));
   const character=characters[index];
-  const dialog=useRef<HTMLDialogElement>(null);
+  const dialog=useRef<HTMLDialogElement>(null),heading=useRef<HTMLHeadingElement>(null);
   useScrollLock();
   useLayoutEffect(()=>{
     const modal=dialog.current;
     if (!modal) return;
+    heading.current?.setAttribute('autofocus','');
     modal.showModal();
     return ()=>modal.close();
   },[]);
@@ -23,7 +24,7 @@ export function DrawKanji({target,close,returnLabel='Back to Browse'}:{target:Ka
     onCancel={event=>{event.preventDefault();close();}}>
     <main className="drawing-content">
       <header className="drawing-header">
-        <h1 id="drawing-title">Draw kanji</h1>
+        <h1 id="drawing-title" ref={heading} tabIndex={-1}>Draw kanji</h1>
         <button className="round" aria-label={returnLabel} onClick={close}><X size={20}/></button>
       </header>
       <KanjiPicker target={target} index={index} onSelect={setIndex}/>

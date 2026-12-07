@@ -13,20 +13,21 @@ export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>voi
   const [index,setIndex]=useState(target.index),[retry,setRetry]=useState(0);
   const [data,setData]=useState<StrokeData|null>(),[error,setError]=useState(false);
   const [count,setCount]=useState(0),[playing,setPlaying]=useState(false),[numbers,setNumbers]=useState(false);
-  const closeButton=useRef<HTMLButtonElement>(null),activeFrame=useRef<HTMLButtonElement>(null);
+  const heading=useRef<HTMLHeadingElement>(null),activeFrame=useRef<HTMLButtonElement>(null);
   const chars=[...target.expression],ch=chars[index];
   const total=data?.s.length??0;
   useScrollLock();
   useKeys(event=>{if (!drawing&&!details&&event.key==='Escape') {event.preventDefault();close();}});
   useEffect(()=>{
     const prior=document.activeElement as HTMLElement|null;
-    closeButton.current?.focus();
+    heading.current?.focus({preventScroll:true});
     chars.filter(hasKanji).forEach(char=>void loadStrokes(char).catch(()=>{}));
     return ()=>prior?.focus();
   },[]);
   useLayoutEffect(()=>{
     const modal=detailDialog.current;
     if (!details||!modal) return;
+    modal.querySelector('.drawing-header h1')?.setAttribute('autofocus','');
     modal.showModal();
     return ()=>modal.close();
   },[details]);
@@ -63,8 +64,8 @@ export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>voi
   return <div className="drawing-page stroke-overlay" role="dialog" aria-modal="true" aria-label="Kanji stroke order" data-stroke-modal>
     <div className="drawing-content stroke-content">
       <header className="drawing-header">
-        <h1>Stroke order</h1>
-        <button ref={closeButton} className="round" onClick={close} aria-label="Close stroke order"><X size={20}/></button>
+        <h1 ref={heading} tabIndex={-1}>Stroke order</h1>
+        <button className="round" onClick={close} aria-label="Close stroke order"><X size={20}/></button>
       </header>
       <KanjiPicker target={target} index={index} onSelect={setIndex}/>
       {error?<div className="stroke-state"><p>Couldn't load the stroke order for {ch}. Check the connection and try again.</p><button onClick={()=>setRetry(value=>value+1)}>Try again</button></div>:

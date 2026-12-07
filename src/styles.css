@@ -341,6 +341,7 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .drawing-content {--drawing-width:min(100%,340px,52dvh);max-width:460px;margin:0 auto;display:grid;gap:10px;padding-top:12px}
 .drawing-header,.drawing-status {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .drawing-header h1 {font-size:1.5rem}
+.drawing-header h1[tabindex="-1"]:focus {outline:none}
 .kanji-picker,.drawing-instruction {text-align:center;margin:0}
 .kanji-picker-word {font-size:1.45rem;font-weight:400;line-height:1.25}
 .kanji-picker-word .inline-kanji {padding-inline:.05em}
