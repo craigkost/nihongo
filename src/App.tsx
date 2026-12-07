@@ -81,7 +81,7 @@ export function App() {
     {view==='browse'&&<Browse registry={registry} settings={settings} data={data} update={update} onKanji={setStroke} studyWord={id=>{setStudyWord(id);navigate('study');}}/>}
     {view==='settings'&&<Settings value={settings} update={update} reload={reload} placement={()=>navigate('placement')}/>}
     {view==='placement'&&<Placement registry={registry} study={()=>navigate('study')} reload={reload}/>}
-    {stroke&&<Stroke target={stroke} close={()=>setStroke(undefined)}/>}
+    {stroke&&<Stroke target={stroke} registry={registry} close={()=>setStroke(undefined)}/>}
     {silent&&<div className="toast" role="status"><p><strong>No sound?</strong> Check your iPhone isn't in <strong>Silent Mode</strong>. The silent switch mutes the app's audio even when the volume is up.</p>
       <button onClick={()=>setSilent(false)}>Got it</button><button onClick={()=>{setSilent(false);update({silentModeReminder:false});}}>Don't show again</button></div>}
   </div>;

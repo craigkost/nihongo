@@ -165,7 +165,7 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .result-count {font-size:.88rem;color:var(--muted);margin:14px 0 7px}
 .browse-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
 .browse-card {cursor:pointer;min-width:0}
-.text-open {display:flex;justify-content:space-between;min-height:40px;max-width:100%;border:0;background:transparent;text-align:left;padding:0;color:var(--text);font-size:1.7rem;font-weight:550}
+.text-open {display:flex;justify-content:space-between;min-height:40px;max-width:100%;border:0;background:transparent;text-align:left;padding:0;color:var(--text);font-size:1.7rem;font-weight:400}
 .grammar-list-card .text-open {width:100%;font-size:1.35rem}
 .grammar-list-card p {margin-top:8px}
 .grammar-list-card .example {margin:8px 0}
@@ -195,7 +195,7 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .stamp.hard {left:50%;transform:translateX(-50%)}
 .stamp.easy {top:auto;bottom:24px;left:50%;transform:translateX(-50%)}
 .stage {margin-top:5vh;text-align:center;overflow-wrap:anywhere}
-.word-stage {font-size:clamp(3em,16vw,5em);line-height:1.13;font-weight:500}
+.word-stage {font-size:clamp(3em,16vw,5em);line-height:1.13;font-weight:400}
 .word-stage rt {font-size:.32em}
 .writing-stage {display:flex;flex-direction:column;align-items:center;gap:9px}
 .writing-meaning {font-size:1.6rem;font-weight:600}
@@ -274,12 +274,19 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .viewer-card .word-answer {animation:none}
 .viewer-foot {margin-top:auto}
 .reveal-box {flex:none;align-self:center;display:flex;flex-direction:column;padding:14px 25px;margin:14px 0;border:1px dashed var(--accent);color:var(--accent);background:var(--accent-soft)}
-.stroke-overlay {z-index:30;background:var(--panel);display:flex;flex-direction:column;align-items:center;padding:var(--safe-top) 12px max(10px,var(--safe-bottom));gap:8px;animation:fade-up .2s ease backwards}
-.stroke-top {display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;height:92px;flex:none;width:min(100%,560px)}
-.stroke-word {font-size:2em;line-height:1.15}
+.stroke-overlay {z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:calc(10px + var(--safe-top)) 12px max(10px,var(--safe-bottom));gap:8px;animation:fade-up .2s ease backwards}
+.stroke-panel {width:min(100%,560px);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px}
+.stroke-top {display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:start;text-align:center;flex:none;width:100%}
+.stroke-details-link {min-height:32px;padding:4px 8px;font-size:.84rem}
+.stroke-draw-action {width:min(100%,420px)}
+.kanji-from-stroke {padding-top:14px}
+.stroke-word {font-size:2em;line-height:1.15;font-weight:400}
 .stroke-word button,.stroke-word>.active {padding:0 3px;display:inline-block;border:0;border-radius:0;background:none;min-height:40px;border-bottom:3px solid var(--border);font:inherit}
 .stroke-word .active {color:var(--accent);border-color:var(--accent)}
 .stroke-drawing {width:min(78vw,320px,40dvh);height:min(78vw,320px,40dvh);flex:none;background:var(--bg);border:1px solid var(--border);border-radius:14px}
+@media(max-height:700px) {
+  .stroke-panel .stroke-drawing {width:min(78vw,320px,35dvh);height:min(78vw,320px,35dvh)}
+}
 .stroke-drawing path,.stroke-frames path {fill:none;stroke-linecap:round;stroke-linejoin:round}
 .stroke-drawing text {font-size:7px;fill:var(--muted);opacity:.55}
 .stroke-drawing text.reached {fill:var(--accent);opacity:1}
@@ -297,7 +304,7 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .stroke-frames button.active {border-color:var(--accent);background:var(--accent-soft)}
 .stroke-frames button span {position:absolute;top:1px;left:3px;font-size:.57rem;color:var(--muted)}
 .stroke-state {text-align:center;color:var(--muted);min-height:min(78vw,320px,40dvh);align-content:center}
-.stroke-overlay>footer {margin-top:auto;font-size:.72rem;color:var(--muted)}
+.stroke-overlay>footer {font-size:.72rem;color:var(--muted)}
 .toast {position:fixed;z-index:40;bottom:calc(12px + var(--safe-bottom));left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),440px);padding:14px;border-radius:12px;background:#2c272a;color:#fff;box-shadow:var(--shadow)}
 .toast button {background:#43383c;border-color:#66565d;margin-right:6px;color:white}
 @media(max-width:860px) {
@@ -341,7 +348,8 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .drawing-header,.drawing-status {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .drawing-header h1 {font-size:1.5rem}
 .drawing-word,.drawing-instruction,.drawing-content footer {text-align:center;margin:0}
-.drawing-word span {font-size:1.25rem;font-weight:650}
+.drawing-word span {font-size:1.25rem;font-weight:400}
+.drawing-instruction strong {font-weight:400}
 .drawing-choices,.drawing-controls {display:flex;justify-content:center;gap:6px}
 .drawing-choices button[aria-pressed=true] {background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .drawing-board {display:block;width:min(100%,340px,52dvh);aspect-ratio:1;justify-self:center;touch-action:none;outline:1px solid var(--border);border-radius:12px;background:var(--panel)}
@@ -364,12 +372,12 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 
 .kanji-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .kanji-tile {display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;min-width:0;min-height:104px;padding:8px}
-.kanji-tile>strong {font-size:2rem;line-height:1.2}
+.kanji-tile>strong {font-size:2rem;line-height:1.2;font-weight:400}
 .kanji-tile>small {font-weight:400}
 .kanji-tile .chips {justify-content:center;margin-top:auto}
 .kanji-detail,.kanji-related {display:grid;gap:12px;margin:12px 0}
 .kanji-summary {display:flex;align-items:center;gap:18px}
-.kanji-summary h1 {font-size:4rem;line-height:1}
+.kanji-summary h1 {font-size:4rem;line-height:1;font-weight:400}
 .kanji-summary p {margin:5px 0 0}
 .kanji-readings {display:grid;gap:8px;margin:0}
 .kanji-readings>div {display:grid;grid-template-columns:76px 1fr;gap:6px}
@@ -380,3 +388,6 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .kanji-related li+li {border-top:1px solid var(--border)}
 .kanji-related li button {width:100%;justify-content:flex-start;text-align:left;border:0;flex-wrap:wrap;padding-inline:0;font-weight:400}
 .kanji-related li button .tag {margin-left:auto}
+
+.kanji-related-word {display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-height:40px;padding-block:8px}
+.kanji-related-word .tag {margin-left:auto}

@@ -10,11 +10,12 @@ import {LEVELS} from '../lib/util';
 import {Tag,type OpenKanji} from './Common';
 import {DrawKanji} from './DrawKanji';
 
-export function KanjiBrowse({registry,tabs,onKanji,openWord}:{
-  registry:Registry;tabs:ReactNode;onKanji:OpenKanji;openWord:(word:Word,related:Word[])=>void;
+export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,backToStroke}:{
+  registry:Registry;tabs?:ReactNode;onKanji:OpenKanji;openWord?:(word:Word,related:Word[])=>void;
+  initialCharacter?:string;backToStroke?:()=>void;
 }) {
   const [level,setLevel]=useState(0),[query,setQuery]=useState(''),[limit,setLimit]=useState(60);
-  const [selected,setSelected]=useState<string>(),[drawing,setDrawing]=useState(false),[relatedLimit,setRelatedLimit]=useState(12);
+  const [selected,setSelected]=useState(initialCharacter),[drawing,setDrawing]=useState(false),[relatedLimit,setRelatedLimit]=useState(12);
   const [dictionary,setDictionary]=useState<Record<string,KanjiReading>>(),[readingError,setReadingError]=useState(false),[retry,setRetry]=useState(0);
   const [progress,setProgress]=useState(new Map<string,KanjiProgress>()),[progressError,setProgressError]=useState(false);
   const subjects=useMemo(()=>kanjiSubjects(registry),[registry]);
@@ -38,10 +39,17 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord}:{
     return !needle||character===needle||reading?.meanings.some(meaning=>meaning.toLowerCase().includes(needle))||
       (kana&&[...(reading?.on??[]),...(reading?.kun??[])].some(value=>normalize(value).includes(kana)));
   });
-  const subject=subjects.find(item=>item.character===selected);
+  const subject=subjects.find(item=>item.character===selected)??(selected?{character:selected,words:[],firstLevel:undefined}:undefined);
   const reading=subject&&dictionary?.[subject.character];
   const result=subject&&progress.get(subject.character);
   const kanjiTarget=subject&&{expression:subject.character,reading:'',index:0};
+  function relatedWord(word:Word) {
+    return <>
+      <span lang="ja">{displayForm(word.e)} <small>{displayForm(word.r)}</small></span>
+      <span className="muted">{word.m}</span>
+      {registry.levels.has(word.id)&&<Tag>N{registry.levels.get(word.id)}</Tag>}
+    </>;
+  }
   function select(character?:string) {
     setRelatedLimit(12);setSelected(character);window.scrollTo(0,0);
   }
@@ -50,7 +58,7 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord}:{
   const dictionaryStatus=readingError?<p className="muted">Kanji readings couldn’t be loaded. <button className="link" onClick={()=>{setReadingError(false);setRetry(value=>value+1);}}>Retry</button></p>:
     !dictionary?<p className="muted" role="status">Loading readings…</p>:null;
   if (subject&&kanjiTarget) return <>
-    <button onClick={()=>select()}><ArrowLeft size={17}/> Back to Kanji</button>
+    <button onClick={backToStroke??(()=>select())}><ArrowLeft size={17}/> {backToStroke?'Back to stroke viewer':'Back to Kanji'}</button>
     <section className="panel kanji-detail">
       <header className="kanji-summary">
         <h1 lang="ja">{subject.character}</h1>
@@ -74,11 +82,8 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord}:{
     <section className="panel kanji-related">
       <h2>Related words <small>{subject.words.length}</small></h2>
       <ul>{subject.words.slice(0,relatedLimit).map(word=><li key={word.id}>
-        <button onClick={()=>openWord(word,subject.words)}>
-          <span lang="ja"><strong>{displayForm(word.e)}</strong> <small>{displayForm(word.r)}</small></span>
-          <span className="muted">{word.m}</span>
-          {registry.levels.has(word.id)&&<Tag>N{registry.levels.get(word.id)}</Tag>}
-        </button>
+        {openWord?<button onClick={()=>openWord(word,subject.words)}>{relatedWord(word)}</button>:
+          <div className="kanji-related-word">{relatedWord(word)}</div>}
       </li>)}</ul>
       {relatedLimit<subject.words.length&&<button onClick={()=>setRelatedLimit(value=>value+12)}>Show more words</button>}
     </section>
