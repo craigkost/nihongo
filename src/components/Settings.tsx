@@ -1,12 +1,13 @@
 import {useRef,useState,type ReactNode} from 'react';
 import {BookOpen,ClipboardCheck,Download,HardDrive,Info,Moon,Smartphone,Sun,Upload,Volume2} from 'lucide-react';
 import {exportBackup,importBackup,resetEverything,type Settings as Preferences} from '../lib/db';
+import type {Registry} from '../lib/data';
 import {speak,ttsDiagnostics} from '../lib/tts';
 import {resetTips} from '../lib/util';
 import {LevelSelect} from './Common';
 
-export function Settings({value,update,reload,placement}:{
-  value:Preferences;update:(patch:Partial<Preferences>)=>void;reload:()=>Promise<void>;placement:()=>void;
+export function Settings({value,update,reload,placement,registry}:{
+  registry:Registry;value:Preferences;update:(patch:Partial<Preferences>)=>void;reload:()=>Promise<void>;placement:()=>void;
 }) {
   const [tips,setTips]=useState(false),[message,setMessage]=useState(''),[audio,setAudio]=useState(''),[working,setWorking]=useState(false);
   const file=useRef<HTMLInputElement>(null);
@@ -67,13 +68,38 @@ export function Settings({value,update,reload,placement}:{
         }}>Reset everything</button>
         {message&&<p role="status">{message}</p>}
       </Section>
-      <Section icon={<Info size={18}/>} title="About"><p className="muted">Scheduling: <a href="https://github.com/open-spaced-repetition/ts-fsrs">FSRS (ts-fsrs)</a>. Vocabulary: <a href="https://github.com/jamsinclair/open-anki-jlpt-decks">open-anki-jlpt-decks (MIT)</a>, based on Jonathan Waller's JLPT lists. Note that JLPT has not published official word lists since 2010; level assignments are community estimates.</p></Section>
-      <Section icon={<Info size={18}/>} title="Credits">
+      <Section icon={<Info size={18}/>} title="About & credits">
+        <p className="muted">Review scheduling uses <a href="https://github.com/open-spaced-repetition/ts-fsrs">FSRS (ts-fsrs)</a>. Vocabulary comes from <a href="https://github.com/jamsinclair/open-anki-jlpt-decks">open-anki-jlpt-decks (MIT)</a>, based on Jonathan Waller’s JLPT lists. JLPT level assignments are community estimates.</p>
         <p className="muted">Stroke paths adapted from <a href="https://kanjivg.tagaini.net/">KanjiVG</a> by Ulrich Apel and contributors. <a href={import.meta.env.BASE_URL+'kanji/LICENSE.txt'}>CC BY-SA 3.0</a></p>
         <p className="muted">Readings and meanings adapted from the Electronic Dictionary Research and Development Group’s <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a>. <a href={import.meta.env.BASE_URL+'data/kanjidic-LICENSE.txt'}>CC BY-SA 4.0 and source notices</a></p>
+        <p className="muted">Example sentences from <a href="https://tatoeba.org/en/downloads">Tatoeba</a> are licensed under <a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>. Some examples are adapted.</p>
+        <details>
+          <summary>Tatoeba sentence credits</summary>
+          <TatoebaCredits registry={registry}/>
+        </details>
       </Section>
     </div>
   </main>;
+}
+function TatoebaCredits({registry}:{registry:Registry}) {
+  const [query,setQuery]=useState(''),[limit,setLimit]=useState(20);
+  const search=query.trim().toLowerCase();
+  const matches=search?Array.from(registry.examples).filter(([id,{jp,en,source}])=>
+    source&&Number.isSafeInteger(source.jpId)&&Number.isSafeInteger(source.enId)&&
+    [registry.words.get(id)?.e??'',registry.words.get(id)?.r??'',jp,en].some(text=>text.toLowerCase().includes(search))):[];
+  return <div className="sentence-credits">
+    <label className="search">Search by word or sentence
+      <input value={query} onChange={event=>{setQuery(event.target.value);setLimit(20);}}/>
+    </label>
+    {search&&!matches.length&&<p className="muted">No matching Tatoeba examples.</p>}
+    {matches.length>0&&<ul>{matches.slice(0,limit).map(([id,{jp,en,source}])=>source&&<li key={id}>
+      <div lang="ja">{jp}</div>
+      <div className="muted">{en}</div>
+      <small>{source.adapted?'Adapted · ':''}<a href={`https://tatoeba.org/en/sentences/show/${source.jpId}`}>JP{source.jpAuthor?' by '+source.jpAuthor:''}</a>
+        {' · '}<a href={`https://tatoeba.org/en/sentences/show/${source.enId}`}>EN{source.enAuthor?' by '+source.enAuthor:''}</a></small>
+    </li>)}</ul>}
+    {matches.length>limit&&<button onClick={()=>setLimit(value=>value+20)}>Show more credits</button>}
+  </div>;
 }
 function Section({title,icon,children}:{title:string;icon:ReactNode;children:ReactNode}) {
   return <section><div className="section-title"><span className="section-icon accent">{icon}</span><h2>{title}</h2></div>{children}</section>;

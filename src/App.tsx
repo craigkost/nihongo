@@ -79,7 +79,7 @@ export function App() {
     {view==='home'&&<Home registry={registry} data={data} settings={settings} study={()=>navigate('study')} placement={()=>navigate('placement')} dismiss={()=>update({placementDone:true})} browse={()=>navigate('browse')}/>}
     {view==='study'&&<Study registry={registry} settings={settings} update={update} home={()=>navigate('home')} onKanji={setStroke} firstWord={studyWord}/>}
     {view==='browse'&&<Browse registry={registry} settings={settings} data={data} update={update} onKanji={setStroke} studyWord={id=>{setStudyWord(id);navigate('study');}}/>}
-    {view==='settings'&&<Settings value={settings} update={update} reload={reload} placement={()=>navigate('placement')}/>}
+    {view==='settings'&&<Settings registry={registry} value={settings} update={update} reload={reload} placement={()=>navigate('placement')}/>}
     {view==='placement'&&<Placement registry={registry} study={()=>navigate('study')} reload={reload}/>}
     {stroke&&<Stroke target={stroke} registry={registry} close={()=>setStroke(undefined)}/>}
     {silent&&<div className="toast" role="status"><p><strong>No sound?</strong> Check your iPhone isn't in <strong>Silent Mode</strong>. The silent switch mutes the app's audio even when the volume is up.</p>

@@ -222,7 +222,6 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .example {background:var(--accent-soft);border-radius:14px;padding:10px 12px;text-align:left}
 .example-line {display:flex;gap:6px;align-items:center}
 .example strong {color:var(--accent)}
-.example-source {display:block;margin-top:4px;font-size:.7rem;overflow-wrap:anywhere}
 .instruction {text-align:center;color:var(--muted);font-size:.9rem;margin:0}
 .study-actions {margin-top:10px;flex:none;min-height:58px}
 .study-actions .tip {margin:0 0 5px}
@@ -392,3 +391,6 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 
 .kanji-practice {display:grid;gap:10px}
 .kanji-practice p {margin:0}
+
+.sentence-credits {margin-top:12px;overflow-wrap:anywhere}
+.sentence-credits ul {display:grid;gap:12px;list-style:none;padding:0}
