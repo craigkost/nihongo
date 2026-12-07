@@ -372,9 +372,11 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .kanji-tile>strong {font-size:2rem;line-height:1.2;font-weight:400}
 .kanji-tile>small {font-weight:400}
 .kanji-tile .chips {justify-content:center;margin-top:auto}
+.kanji-profile {touch-action:pan-y pinch-zoom}
+.kanji-profile-nav {display:flex;justify-content:center;align-items:center;gap:12px;margin-top:10px;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
 .kanji-detail,.kanji-related {display:grid;gap:12px;margin:12px 0}
 .kanji-summary {display:flex;align-items:center;gap:18px}
-.kanji-summary h1 {font-size:4rem;line-height:1;font-weight:400}
+.kanji-summary h2 {font-size:4rem;line-height:1;font-weight:400}
 .kanji-summary p {margin:5px 0 0}
 .kanji-readings {display:grid;gap:8px;margin:0}
 .kanji-readings>div {display:grid;grid-template-columns:76px 1fr;gap:6px}

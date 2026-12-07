@@ -89,7 +89,8 @@ export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>voi
     </div>
     {details&&<dialog ref={detailDialog} className="drawing-page" aria-label="Kanji details" onCancel={event=>{event.preventDefault();setDetails(false);}}>
       <main className="page narrow kanji-from-stroke">
-        <KanjiBrowse registry={registry} initialCharacter={ch} backToStroke={()=>setDetails(false)} onKanji={()=>setDetails(false)}/>
+        <KanjiBrowse registry={registry} initialCharacter={ch} characters={[...new Set(chars.filter(hasKanji))]} backToStroke={()=>setDetails(false)}
+          onKanji={({expression})=>{if (expression!==ch) setIndex(chars.indexOf(expression));setDetails(false);}}/>
       </main>
     </dialog>}
     {drawing&&<DrawKanji target={{...target,index}} returnLabel="Back to stroke order" close={()=>setDrawing(false)}/>}

@@ -369,7 +369,13 @@ test('stroke order opens drawing on the selected kanji and returns to it',async(
   await expect(profile.getByRole('heading',{name:'食',exact:true})).toHaveCSS('font-weight','400');
   await expect(profile.locator('.kanji-readings')).toContainText('ショク');
   await expect(profile.getByRole('heading',{name:/Related words/})).toBeVisible();
-  await profile.getByRole('button',{name:'Back to stroke viewer'}).click();
+  const details=profile.locator('.kanji-profile');
+  for (const [start,end,expected] of [[80,240,'立'],[240,80,'食']] as const) {
+    await details.dispatchEvent('pointerdown',{pointerId:1,pointerType:'touch',isPrimary:true,clientX:start,clientY:80});
+    await details.dispatchEvent('pointerup',{pointerId:1,pointerType:'touch',isPrimary:true,clientX:end,clientY:86});
+    await expect(profile.getByRole('heading',{name:expected,exact:true})).toBeVisible();
+  }
+  await profile.getByRole('button',{name:'Close kanji details'}).click();
   await expect(stroke.getByText('3/9',{exact:true})).toBeVisible();
   const viewerBoard=await stroke.getByRole('img',{name:'Stroke order for 食'}).boundingBox();
   await stroke.getByRole('button',{name:'Draw',exact:true}).click();

@@ -1,6 +1,6 @@
-import {useEffect,useMemo,useState,type ReactNode} from 'react';
+import {useEffect,useMemo,useRef,useState,type PointerEvent,type ReactNode} from 'react';
 import {liveQuery} from 'dexie';
-import {ArrowLeft,PenLine,Search} from 'lucide-react';
+import {ChevronLeft,ChevronRight,PenLine,Search,X} from 'lucide-react';
 import {toHiragana} from 'wanakana';
 import {displayForm,normalize} from '../lib/answer';
 import {db,type KanjiProgress} from '../lib/db';
@@ -10,14 +10,17 @@ import {LEVELS} from '../lib/util';
 import {Tag,type OpenKanji} from './Common';
 import {DrawKanji} from './DrawKanji';
 
-export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,backToStroke}:{
+export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,backToStroke,characters}:{
   registry:Registry;tabs?:ReactNode;onKanji:OpenKanji;openWord?:(word:Word,related:Word[])=>void;
-  initialCharacter?:string;backToStroke?:()=>void;
+  initialCharacter?:string;backToStroke?:()=>void;characters?:string[];
 }) {
   const [level,setLevel]=useState(0),[query,setQuery]=useState(''),[limit,setLimit]=useState(60);
   const [selected,setSelected]=useState(initialCharacter),[drawing,setDrawing]=useState(false),[relatedLimit,setRelatedLimit]=useState(12);
   const [dictionary,setDictionary]=useState<Record<string,KanjiReading>>(),[readingError,setReadingError]=useState(false),[retry,setRetry]=useState(0);
   const [progress,setProgress]=useState(new Map<string,KanjiProgress>()),[progressError,setProgressError]=useState(false);
+  const profile=useRef<HTMLDivElement>(null);
+  const swipe=useRef<{id:number;x:number;y:number}|undefined>(undefined);
+  const suppressClick=useRef(false);
   const subjects=useMemo(()=>kanjiSubjects(registry),[registry]);
   useEffect(()=>{
     let live=true;
@@ -39,6 +42,10 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
     return !needle||character===needle||reading?.meanings.some(meaning=>meaning.toLowerCase().includes(needle))||
       (kana&&[...(reading?.on??[]),...(reading?.kun??[])].some(value=>normalize(value).includes(kana)));
   });
+  const sequence=characters??matches.map(item=>item.character);
+  const position=selected===undefined?-1:sequence.indexOf(selected);
+  const previous=position>0?sequence[position-1]:undefined;
+  const next=position>=0?sequence[position+1]:undefined;
   const subject=subjects.find(item=>item.character===selected)??(selected?{character:selected,words:[],firstLevel:undefined}:undefined);
   const reading=subject&&dictionary?.[subject.character];
   const result=subject&&progress.get(subject.character);
@@ -51,42 +58,70 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
     </>;
   }
   function select(character?:string) {
-    setRelatedLimit(12);setSelected(character);window.scrollTo(0,0);
+    setRelatedLimit(12);setSelected(character);
+    (profile.current?.closest('dialog')??window).scrollTo(0,0);
+  }
+  function finishSwipe(event:PointerEvent<HTMLDivElement>) {
+    const start=swipe.current;
+    swipe.current=undefined;
+    if (!start||event.pointerId!==start.id) return;
+    const x=event.clientX-start.x,y=event.clientY-start.y;
+    if (Math.abs(x)<48||Math.abs(x)<Math.abs(y)*1.4) return;
+    suppressClick.current=true;
+    const destination=x<0?next:previous;
+    if (destination) select(destination);
   }
   const dictionaryStatus=readingError?<p className="muted">Kanji readings couldn’t be loaded. <button className="link" onClick={()=>{setReadingError(false);setRetry(value=>value+1);}}>Retry</button></p>:
     !dictionary?<p className="muted" role="status">Loading readings…</p>:null;
   if (subject&&kanjiTarget) return <>
-    <button onClick={backToStroke??(()=>select())}><ArrowLeft size={17}/> {backToStroke?'Back to stroke viewer':'Back to Kanji'}</button>
-    <section className="panel kanji-detail">
-      <header className="kanji-summary">
-        <h1 lang="ja">{subject.character}</h1>
-        <div>{subject.firstLevel?<Tag>First appears in N{subject.firstLevel}</Tag>:<Tag tone="neutral">Custom vocabulary</Tag>}
-          {reading?.meanings.length? <p>{reading.meanings.join(', ')}</p>:null}</div>
+    <div className="kanji-profile" ref={profile}
+      onPointerDown={event=>{
+        suppressClick.current=false;
+        if (event.pointerType==='touch'&&event.isPrimary) swipe.current={id:event.pointerId,x:event.clientX,y:event.clientY};
+      }}
+      onPointerCancel={()=>{swipe.current=undefined;}}
+      onPointerUp={finishSwipe}
+      onClickCapture={event=>{if (suppressClick.current&&event.detail>0) {event.preventDefault();event.stopPropagation();}}}>
+      <header className="drawing-header">
+        <h1>Kanji details</h1>
+        <button className="round" aria-label="Close kanji details" onClick={backToStroke??(()=>select())}><X size={20}/></button>
       </header>
-      {dictionaryStatus}
-      <dl className="kanji-readings">
-        <div><dt>On’yomi</dt><dd lang="ja">{reading?.on.join('、')||'—'}</dd></div>
-        <div><dt>Kun’yomi</dt><dd lang="ja">{reading?.kun.join('、')||'—'}</dd></div>
-      </dl>
-    </section>
-    <section className="panel kanji-practice" aria-labelledby="kanji-practice-title">
-      <h2 id="kanji-practice-title">Drawing practice</h2>
-      <div className="button-row">
-        <button onClick={()=>onKanji(kanjiTarget)}>Stroke order</button>
-        <button className="primary" onClick={()=>setDrawing(true)}><PenLine size={16}/> Draw</button>
-      </div>
-      <h3>Drawing progress</h3>
-      <p className="muted">{progressError?'Drawing progress couldn’t be loaded.':result?
-        `${result.attempts} ${result.attempts===1?'attempt':'attempts'} · Last result: ${result.lastVerdict}`:'No attempts yet.'}</p>
-    </section>
-    <section className="panel kanji-related">
-      <h2>Related words <small>{subject.words.length}</small></h2>
-      <ul>{subject.words.slice(0,relatedLimit).map(word=><li key={word.id}>
-        {openWord?<button onClick={()=>openWord(word,subject.words)}>{relatedWord(word)}</button>:
-          <div className="kanji-related-word">{relatedWord(word)}</div>}
-      </li>)}</ul>
-      {relatedLimit<subject.words.length&&<button onClick={()=>setRelatedLimit(value=>value+12)}>Show more words</button>}
-    </section>
+      {sequence.length>1&&position>=0&&<div className="kanji-profile-nav" role="group" aria-label="Browse kanji">
+        <button className="round" aria-label="Previous kanji" disabled={!previous} onClick={()=>previous&&select(previous)}><ChevronLeft size={18}/></button>
+        <span aria-live="polite">{position+1} / {sequence.length}</span>
+        <button className="round" aria-label="Next kanji" disabled={!next} onClick={()=>next&&select(next)}><ChevronRight size={18}/></button>
+      </div>}
+      <section className="panel kanji-detail">
+        <header className="kanji-summary">
+          <h2 lang="ja">{subject.character}</h2>
+          <div>{subject.firstLevel?<Tag>First appears in N{subject.firstLevel}</Tag>:<Tag tone="neutral">Custom vocabulary</Tag>}
+            {reading?.meanings.length? <p>{reading.meanings.join(', ')}</p>:null}</div>
+        </header>
+        {dictionaryStatus}
+        <dl className="kanji-readings">
+          <div><dt>On’yomi</dt><dd lang="ja">{reading?.on.join('、')||'—'}</dd></div>
+          <div><dt>Kun’yomi</dt><dd lang="ja">{reading?.kun.join('、')||'—'}</dd></div>
+        </dl>
+      </section>
+      <section className="panel kanji-practice" aria-labelledby="kanji-practice-title">
+        <h2 id="kanji-practice-title">Drawing practice</h2>
+        <div className="button-row">
+          <button onClick={()=>onKanji(kanjiTarget)}>Stroke order</button>
+          <button className="primary" onClick={()=>setDrawing(true)}><PenLine size={16}/> Draw</button>
+        </div>
+        <h3>Drawing progress</h3>
+        <p className="muted">{progressError?'Drawing progress couldn’t be loaded.':result?
+          `${result.attempts} ${result.attempts===1?'attempt':'attempts'} · Last result: ${result.lastVerdict}`:'No attempts yet.'}</p>
+      </section>
+      <section className="panel kanji-related">
+        <h2>Related words <small>{subject.words.length}</small></h2>
+        <ul>{subject.words.slice(0,relatedLimit).map(word=><li key={word.id}>
+          {openWord?<button onClick={()=>openWord(word,subject.words)}>{relatedWord(word)}</button>:
+            <div className="kanji-related-word">{relatedWord(word)}</div>}
+        </li>)}</ul>
+        {relatedLimit<subject.words.length&&<button onClick={()=>setRelatedLimit(value=>value+12)}>Show more words</button>}
+      </section>
+    </div>
     {drawing&&<DrawKanji target={kanjiTarget} returnLabel="Back to kanji details" close={()=>setDrawing(false)}/>}
   </>;
   return <>
