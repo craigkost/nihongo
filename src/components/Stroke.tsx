@@ -3,7 +3,7 @@ import {ChevronLeft,ChevronRight,Hash,Pause,Pencil,Play,RotateCcw,X} from 'lucid
 import {hasKanji} from '../lib/answer';
 import {loadStrokes,type Registry,type StrokeData} from '../lib/data';
 import {reducedMotion} from '../lib/util';
-import {useKeys,useScrollLock,type KanjiTarget} from './Common';
+import {KanjiPicker,useKeys,useScrollLock,type KanjiTarget} from './Common';
 import {DrawKanji} from './DrawKanji';
 import {KanjiBrowse} from './KanjiBrowse';
 
@@ -60,17 +60,13 @@ export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>voi
     if (count===0||count>=total) setCount(1);
     setPlaying(true);
   }
-  const repeats=chars.filter(hasKanji).length>1;
   return <div className="drawing-page stroke-overlay" role="dialog" aria-modal="true" aria-label="Kanji stroke order" data-stroke-modal>
     <div className="drawing-content stroke-content">
       <header className="drawing-header">
         <h1>Stroke order</h1>
         <button ref={closeButton} className="round" onClick={close} aria-label="Close stroke order"><X size={20}/></button>
       </header>
-      <div className="drawing-word stroke-word"><span lang="ja">{chars.map((char,at)=>{
-        if (!hasKanji(char)) return <span className="muted" key={at}>{char}</span>;
-        return repeats?<button key={at} className={at===index?'active':''} onClick={()=>setIndex(at)} aria-pressed={at===index}>{char}</button>:<span className="active" key={at}>{char}</span>;
-      })}</span>{target.reading&&<small lang="ja"> {target.reading}</small>}</div>
+      <KanjiPicker target={target} index={index} onSelect={setIndex}/>
       <div className="drawing-instruction">
         <button className="link stroke-details-link" onClick={()=>{setPlaying(false);setDetails(true);}}>Kanji details</button>
       </div>

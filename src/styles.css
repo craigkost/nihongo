@@ -275,13 +275,13 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .viewer-foot {margin-top:auto}
 .reveal-box {flex:none;align-self:center;display:flex;flex-direction:column;padding:14px 25px;margin:14px 0;border:1px dashed var(--accent);color:var(--accent);background:var(--accent-soft)}
 .drawing-page.stroke-overlay {z-index:30;animation:fade-up .2s ease backwards}
-.stroke-content .stroke-word {font-size:1.25rem;font-weight:400;line-height:1.2}
-.stroke-word button,.stroke-word span>.active {padding:0 4px;display:inline-flex;align-items:center;min-height:32px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;font:inherit}
-.stroke-word .active {color:var(--accent);border-color:var(--accent)}
 .stroke-details-link {min-height:32px;padding:4px 8px;font-size:.84rem}
 .stroke-draw-action {justify-self:center;width:var(--drawing-width)}
 .kanji-from-stroke {padding-top:14px}
 .drawing-board.stroke-drawing {touch-action:auto}
+@media(max-height:700px) {
+  .drawing-content.stroke-content {gap:8px}
+}
 .stroke-drawing path,.stroke-frames path {fill:none;stroke-linecap:round;stroke-linejoin:round}
 .stroke-drawing text {font-size:7px;fill:var(--muted);opacity:.55}
 .stroke-drawing text.reached {fill:var(--accent);opacity:1}
@@ -342,11 +342,13 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .drawing-content {--drawing-width:min(100%,340px,52dvh);max-width:460px;margin:0 auto;display:grid;gap:10px;padding-top:12px}
 .drawing-header,.drawing-status {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .drawing-header h1 {font-size:1.5rem}
-.drawing-word,.drawing-instruction {text-align:center;margin:0}
-.drawing-word span {font-size:1.25rem;font-weight:400}
+.kanji-picker,.drawing-instruction {text-align:center;margin:0}
+.kanji-picker-word {font-size:1.45rem;font-weight:400;line-height:1.25}
+.kanji-picker-word .inline-kanji {padding-inline:.05em}
+.kanji-picker-word .selected,.kanji-picker-word .inline-kanji[aria-pressed=true] {color:var(--accent)}
+.kanji-picker small {display:block;margin-top:4px}
 .drawing-instruction strong {font-weight:400}
-.drawing-choices,.drawing-controls {display:flex;justify-content:center;gap:6px}
-.drawing-choices button[aria-pressed=true] {background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.drawing-controls {display:flex;justify-content:center;gap:6px}
 .drawing-board {display:block;width:var(--drawing-width);aspect-ratio:1;justify-self:center;touch-action:none;outline:1px solid var(--border);border-radius:12px;background:var(--panel)}
 .drawing-reference path,.drawing-traces polyline {fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .drawing-reference path {stroke:var(--accent);stroke-dasharray:2 1.2;opacity:.72}

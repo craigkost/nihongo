@@ -5,12 +5,12 @@ import {loadStrokes,type StrokeData} from '../lib/data';
 import {recordKanjiDrawing} from '../lib/db';
 import {kanjiIn} from '../lib/kanji';
 import {drawingSize,gradeDrawing,type DrawingGrade,type Point,type Trace} from '../lib/handwriting';
-import {useScrollLock,type KanjiTarget} from './Common';
+import {KanjiPicker,useScrollLock,type KanjiTarget} from './Common';
 
 export function DrawKanji({target,close,returnLabel='Back to Browse'}:{target:KanjiTarget;close:()=>void;returnLabel?:string}) {
-  const characters=[...new Set([...target.expression].filter(hasKanji))];
-  const selected=[...target.expression][target.index];
-  const [character,setCharacter]=useState(characters.includes(selected)?selected:characters[0]);
+  const characters=[...target.expression];
+  const [index,setIndex]=useState(hasKanji(characters[target.index]??'')?target.index:characters.findIndex(hasKanji));
+  const character=characters[index];
   const dialog=useRef<HTMLDialogElement>(null);
   useScrollLock();
   useLayoutEffect(()=>{
@@ -26,10 +26,7 @@ export function DrawKanji({target,close,returnLabel='Back to Browse'}:{target:Ka
         <h1 id="drawing-title">Draw kanji</h1>
         <button className="round" aria-label={returnLabel} onClick={close}><X size={20}/></button>
       </header>
-      <div className="drawing-word"><span lang="ja">{target.expression}</span> <small lang="ja">{target.reading}</small></div>
-      {characters.length>1&&<div className="chips drawing-choices" aria-label="Choose a character">
-        {characters.map(char=><button key={char} aria-pressed={char===character} onClick={()=>setCharacter(char)} lang="ja">{char}</button>)}
-      </div>}
+      <KanjiPicker target={target} index={index} onSelect={setIndex}/>
       <DrawingBoard key={character} character={character}/>
     </main>
   </dialog>;

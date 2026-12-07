@@ -61,6 +61,18 @@ export function AnswerInput({kana,autoFocus,placeholder,onSubmit,action='Check',
   </form>;
 }
 export interface KanjiTarget {expression:string;reading:string;index:number}
+export function KanjiPicker({target,index,onSelect}:{target:KanjiTarget;index:number;onSelect:(index:number)=>void}) {
+  const characters=[...target.expression];
+  const canSelect=characters.filter(hasKanji).length>1;
+  return <div className="kanji-picker">
+    <div className="kanji-picker-word" lang="ja">{characters.map((char,at)=>
+      canSelect&&hasKanji(char)
+        ? <button key={at} className="inline-kanji" aria-pressed={at===index} onClick={()=>onSelect(at)}>{char}</button>
+        : <span key={at} className={at===index?'selected':undefined}>{char}</span>
+    )}</div>
+    {target.reading&&<small lang="ja">{target.reading}</small>}
+  </div>;
+}
 export type OpenKanji=(target:KanjiTarget)=>void;
 export function Japanese({expression,reading='',onKanji,ruby=false}:{expression:string;reading?:string;onKanji?:OpenKanji;ruby?:boolean}) {
   const display=displayForm(expression);
