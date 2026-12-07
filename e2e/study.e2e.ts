@@ -110,11 +110,11 @@ test('Browse quiz persists and the stroke viewer fits and recovers from a failed
   await stroke.getByRole('button',{name:'Try again'}).click();
   await expect(stroke.getByText('20/20',{exact:true})).toBeVisible();
   await expect(stroke.locator('.stroke-frames button')).toHaveCount(20);
-  const panel=stroke.locator('.stroke-panel');
-  await expect(panel).toHaveCSS('border-top-width','1px');
-  await expect(panel.locator('.stroke-word')).toHaveCSS('font-weight','400');
-  const frames=(await panel.locator('.stroke-frames').boundingBox())!;
-  const draw=(await panel.getByRole('button',{name:'Draw',exact:true}).boundingBox())!;
+  await expect(stroke.getByRole('heading',{name:'Stroke order'})).toBeVisible();
+  await expect(stroke.getByRole('img',{name:'Stroke order for 議'})).toHaveCSS('outline-width','1px');
+  await expect(stroke.locator('.stroke-word')).toHaveCSS('font-weight','400');
+  const frames=(await stroke.locator('.stroke-frames').boundingBox())!;
+  const draw=(await stroke.getByRole('button',{name:'Draw',exact:true}).boundingBox())!;
   expect(draw.y).toBeGreaterThanOrEqual(frames.y+frames.height);
   expect(await stroke.evaluate(element=>element.scrollHeight)).toBeLessThanOrEqual(667);
 });
