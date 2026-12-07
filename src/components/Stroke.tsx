@@ -1,11 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
-import {ChevronLeft,ChevronRight,Hash,Pause,Play,RotateCcw,X} from 'lucide-react';
+import {ChevronLeft,ChevronRight,Hash,Pause,Pencil,Play,RotateCcw,X} from 'lucide-react';
 import {hasKanji} from '../lib/answer';
 import {loadStrokes,type StrokeData} from '../lib/data';
 import {reducedMotion} from '../lib/util';
 import {useKeys,useScrollLock,type KanjiTarget} from './Common';
+import {DrawKanji} from './DrawKanji';
 
 export function Stroke({target,close}:{target:KanjiTarget;close:()=>void}) {
+  const [drawing,setDrawing]=useState(false);
   const [index,setIndex]=useState(target.index),[retry,setRetry]=useState(0);
   const [data,setData]=useState<StrokeData|null>(),[error,setError]=useState(false);
   const [count,setCount]=useState(0),[playing,setPlaying]=useState(false),[numbers,setNumbers]=useState(false);
@@ -13,7 +15,7 @@ export function Stroke({target,close}:{target:KanjiTarget;close:()=>void}) {
   const chars=[...target.expression],ch=chars[index];
   const total=data?.s.length??0;
   useScrollLock();
-  useKeys(event=>{if (event.key==='Escape') {event.preventDefault();close();}});
+  useKeys(event=>{if (!drawing&&event.key==='Escape') {event.preventDefault();close();}});
   useEffect(()=>{
     const prior=document.activeElement as HTMLElement|null;
     closeButton.current?.focus();
@@ -64,10 +66,12 @@ export function Stroke({target,close}:{target:KanjiTarget;close:()=>void}) {
       <div className="stroke-controls"><button className="round" aria-label="Previous stroke" onClick={()=>step(count-1)} disabled={count===0}><ChevronLeft size={18}/></button>
         <button className="primary" onClick={play}>{playing?<Pause size={16}/>:count>=total?<RotateCcw size={16}/>:<Play size={16}/>} {playing?'Pause':count>=total?'Replay':'Play'}</button>
         <button className="round" aria-label="Next stroke" onClick={()=>step(count+1)} disabled={count>=total}><ChevronRight size={18}/></button><span>{count}/{total}</span>
-        <button className="round" aria-label="Show stroke numbers" aria-pressed={numbers} onClick={()=>setNumbers(!numbers)}><Hash size={18}/></button></div>
+        <button className="round" aria-label="Show stroke numbers" aria-pressed={numbers} onClick={()=>setNumbers(!numbers)}><Hash size={18}/></button>
+        <button onClick={()=>{setPlaying(false);setDrawing(true);}}><Pencil size={16}/> Draw</button></div>
       <div className="stroke-frames">{data.s.map((_,i)=><button key={i} ref={i+1===count?activeFrame:undefined} className={i+1===count?'active':''} aria-label={'Show through stroke '+(i+1)} onClick={()=>step(i+1)}>
         <span>{i+1}</span><svg viewBox="0 0 109 109" aria-hidden="true">{data.s.slice(0,i+1).map((path,j)=><path key={j} className={i===j?'ink recent':'ghost'} d={path}/>)}</svg>
       </button>)}</div></>}
     <footer>Stroke order: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noreferrer">KanjiVG</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>)</footer>
+    {drawing&&<DrawKanji target={{...target,index}} returnLabel="Back to stroke order" close={()=>setDrawing(false)}/>}
   </div>;
 }

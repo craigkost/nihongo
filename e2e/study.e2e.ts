@@ -345,3 +345,21 @@ test('Browse opens kanji drawing and grades a traced stroke on a phone viewport'
   await expect(practice).toHaveCount(0);
   await expect(page.getByRole('textbox',{name:'Search kanji, reading, or English'})).toHaveValue('一');
 });
+
+
+test('stroke order opens drawing on the selected kanji and returns to it',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
+  await page.locator('.deck-filters').getByRole('button',{name:'Daily',exact:true}).click();
+  await page.getByRole('button',{name:'立ち食い',exact:true}).click();
+  await page.getByRole('button',{name:'Stroke order for 立',exact:true}).click();
+  const stroke=page.getByRole('dialog',{name:'Kanji stroke order'});
+  await stroke.getByRole('button',{name:'食',exact:true}).click();
+  await expect(stroke.getByRole('img',{name:'Stroke order for 食'})).toBeVisible();
+  await stroke.getByRole('button',{name:'Draw',exact:true}).click();
+  const drawing=page.getByRole('dialog',{name:'Draw kanji'});
+  await expect(drawing.getByRole('img',{name:'Drawing grid for 食'})).toBeVisible();
+  await drawing.getByRole('button',{name:'Back to stroke order'}).click();
+  await expect(drawing).toHaveCount(0);
+  await expect(stroke.getByRole('img',{name:'Stroke order for 食'})).toBeVisible();
+});
