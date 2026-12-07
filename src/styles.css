@@ -332,3 +332,28 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+.browse-word-heading {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.browse-word-heading .text-open {min-width:0;overflow-wrap:anywhere}
+.browse-word-heading .pill {flex:none}
+.drawing-page {position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:var(--safe-top) 14px max(14px,var(--safe-bottom));border:0;background:var(--bg);color:var(--text);overscroll-behavior:contain;overflow:auto}
+.drawing-content {max-width:460px;margin:0 auto;display:grid;gap:10px;padding-top:12px}
+.drawing-header,.drawing-status {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.drawing-header h1 {font-size:1.5rem}
+.drawing-word,.drawing-instruction,.drawing-content footer {text-align:center;margin:0}
+.drawing-word span {font-size:1.25rem;font-weight:650}
+.drawing-choices,.drawing-controls {display:flex;justify-content:center;gap:6px}
+.drawing-choices button[aria-pressed=true] {background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.drawing-board {display:block;width:min(100%,340px,52dvh);aspect-ratio:1;justify-self:center;touch-action:none;outline:1px solid var(--border);border-radius:12px;background:var(--panel)}
+.drawing-reference path,.drawing-traces polyline {fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.drawing-reference path {stroke:var(--accent);stroke-dasharray:2 1.2;opacity:.72}
+.drawing-traces polyline {stroke:var(--text)}
+.drawing-traces circle {fill:var(--text)}
+.drawing-number {font:5px system-ui;fill:var(--accent);paint-order:stroke;stroke:var(--panel);stroke-width:1.1}
+.drawing-status,.drawing-content footer {font-size:.82rem;color:var(--muted)}
+.drawing-status {width:min(100%,340px,52dvh);justify-self:center}
+.drawing-scores {display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.drawing-scores strong,.drawing-scores small {display:block}
+.drawing-result p {margin:10px 0 0}
+.drawing-result ul {margin:0;padding-left:20px;font-size:.85rem}
+.drawing-result ul:not(:empty) {margin-top:10px}

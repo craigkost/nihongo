@@ -1,8 +1,8 @@
 import {useMemo,useRef,useState,type PointerEvent as ReactPointerEvent} from 'react';
-import {CheckCheck,ChevronDown,ChevronLeft,ChevronRight,ExternalLink,EyeOff,Plus,RotateCcw,Search,Shuffle,Sparkles,X} from 'lucide-react';
+import {CheckCheck,ChevronDown,ChevronLeft,ChevronRight,ExternalLink,EyeOff,Pencil,Plus,RotateCcw,Search,Shuffle,Sparkles,X} from 'lucide-react';
 import {toHiragana} from 'wanakana';
 import {GRAMMAR} from '../data/grammar';
-import {displayForm,normalize} from '../lib/answer';
+import {displayForm,hasKanji,normalize} from '../lib/answer';
 import {DAILY_DECK_ID,fillCloze,isSharedDailyWord,type Example,type Registry,type Word} from '../lib/data';
 import {deleteDailyEntry,editDailyEntry,saveDailyEntry,type Item,type Settings} from '../lib/db';
 import {customProgress,isStudyable} from '../lib/queue';
@@ -10,6 +10,7 @@ import {activeReviewCards,formatInterval,introduceWord,markKnown,resetItem} from
 import {delay,LEVELS,reducedMotion,shuffledFrom} from '../lib/util';
 import {ExampleBox,isControl,Japanese,Tag,useKeys,useScrollLock,WordAnswer,type OpenKanji} from './Common';
 import {DailyForm} from './DailyForm';
+import {DrawKanji} from './DrawKanji';
 import type {DashboardData} from './Home';
 
 type Entry={word:Word;level:number;example?:Example};
@@ -25,7 +26,7 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
   const [tab,setTab]=useState<'words'|'grammar'>('words'),[query,setQuery]=useState(''),[filter,setFilter]=useState<Filter>('All');
   const [deck,setDeck]=useState(settings.customDecks[0]??'jlpt-n'+settings.vocabLevel),[grammarLevel,setGrammarLevel]=useState(0);
   const [page,setPage]=useState(60),[expanded,setExpanded]=useState(''),[viewer,setViewer]=useState<{entries:Entry[];first:Entry}>();
-  const [error,setError]=useState(''),[adding,setAdding]=useState(false),[editing,setEditing]=useState<Entry>();
+  const [error,setError]=useState(''),[adding,setAdding]=useState(false),[editing,setEditing]=useState<Entry>(),[drawing,setDrawing]=useState<Word>();
   const deckData=registry.decks.find(candidate=>candidate.id===deck),deckLevel=deck.startsWith('jlpt-n')?Number(deck.slice(-1)):0;
   const dailyIds=useMemo(()=>new Set(registry.decks.find(candidate=>candidate.id===DAILY_DECK_ID)?.entries.map(entry=>entry.id)),[registry]);
   const sharedEdit=!!editing&&isSharedDailyWord(registry,editing.word.id);
@@ -110,7 +111,10 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
     </p>
     <div className="browse-grid">{tab==='words'?words.slice(0,page).map(entry=><article className="panel browse-card" key={entry.word.id}
       onClick={event=>{if (!isControl(event.target)) setViewer({entries:words,first:entry});}}>
-      <button className="text-open" onClick={()=>setViewer({entries:words,first:entry})} lang="ja">{displayForm(entry.word.e)}</button>
+      <div className="browse-word-heading">
+        <button className="text-open" onClick={()=>setViewer({entries:words,first:entry})} lang="ja">{displayForm(entry.word.e)}</button>
+        {hasKanji(displayForm(entry.word.e))&&<button className="pill" aria-label={`Draw kanji for ${displayForm(entry.word.e)}`} onClick={()=>setDrawing(entry.word)}><Pencil size={15}/> Draw</button>}
+      </div>
       <WordAnswer word={entry.word} example={entry.example} compact/>{foot(entry)}</article>):
       grammar.slice(0,page).map(point=>{
         const id='g:'+point.id,open=expanded===id;
@@ -122,6 +126,7 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
       })}</div>
     {!count&&<div className="panel empty">No matches. Try a different search or filter.</div>}
     {count>page&&<button className="show-more" onClick={()=>setPage(page+60)}>Show more</button>}
+    {drawing&&<DrawKanji target={{expression:displayForm(drawing.e),reading:displayForm(drawing.r),index:0}} close={()=>setDrawing(undefined)}/>}
     {viewer&&<Viewer entries={viewer.entries} first={viewer.first} settings={settings} update={update} close={()=>setViewer(undefined)} foot={foot} onKanji={onKanji}/>}
   </main>;
 }

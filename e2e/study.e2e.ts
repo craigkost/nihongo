@@ -311,3 +311,36 @@ test('Browse marks known words and advances through the selected level',async({p
   expect(items.every(item=>item.status==='known'&&item.level===5)).toBe(true);
   expect(await readStore(page,'cards')).toHaveLength(0);
 });
+
+test('Browse opens kanji drawing and grades a traced stroke on a phone viewport',async({page,context})=>{
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
+  await page.getByRole('textbox',{name:'Search kanji, reading, or English'}).fill('一');
+  await page.getByRole('button',{name:'Draw kanji for 一',exact:true}).click();
+  const practice=page.getByRole('dialog',{name:'Draw kanji'});
+  const board=practice.getByRole('img',{name:'Drawing grid for 一'});
+  await expect(board).toBeVisible();
+  const guide=board.locator('.drawing-reference path');
+  const points=await guide.evaluate(node=>{
+    const path=node as SVGPathElement;
+    const svg=path.ownerSVGElement!;
+    const box=svg.getBoundingClientRect(),length=path.getTotalLength();
+    return Array.from({length:17},(_,i)=>{
+      const point=path.getPointAtLength(i*length/16);
+      return {x:box.x+point.x*box.width/109,y:box.y+point.y*box.height/109};
+    });
+  });
+  const cdp=await context.newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[points[0]]});
+  for (const point of points.slice(1)) await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await expect(practice.getByText('1 / 1 strokes')).toBeVisible();
+  await practice.getByRole('button',{name:'Check',exact:true}).click();
+  await expect(practice.locator('.drawing-scores strong')).toHaveText(['100%','100%','100%']);
+  await expect(practice.getByRole('button',{name:'Hide reference'})).toHaveAttribute('aria-pressed','true');
+  await practice.getByRole('button',{name:'Undo'}).click();
+  await expect(practice.getByText('0 / 1 strokes')).toBeVisible();
+  await practice.getByRole('button',{name:'Back to Browse'}).click();
+  await expect(practice).toHaveCount(0);
+  await expect(page.getByRole('textbox',{name:'Search kanji, reading, or English'})).toHaveValue('一');
+});
