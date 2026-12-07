@@ -65,8 +65,11 @@ function assign(cost:number[][]) {
   return assigned;
 }
 
+export const drawingVerdicts=['Correct','Almost','Wrong'] as const;
+export type DrawingVerdict=typeof drawingVerdicts[number];
+
 export interface DrawingGrade {
-  verdict:'Correct'|'Almost'|'Wrong';
+  verdict:DrawingVerdict;
   shape:number;order:number;direction:number;
   strokes:{expected:number|null;quality:number;reversed:boolean}[];
 }

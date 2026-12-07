@@ -2,6 +2,8 @@ import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent} from 'react
 import {Check,Eraser,Undo2,X} from 'lucide-react';
 import {hasKanji} from '../lib/answer';
 import {loadStrokes,type StrokeData} from '../lib/data';
+import {recordKanjiDrawing} from '../lib/db';
+import {kanjiIn} from '../lib/kanji';
 import {drawingSize,gradeDrawing,type DrawingGrade,type Point,type Trace} from '../lib/handwriting';
 import {useScrollLock,type KanjiTarget} from './Common';
 
@@ -39,6 +41,7 @@ export function DrawKanji({target,close,returnLabel='Back to Browse'}:{target:Ka
 function DrawingBoard({character}:{character:string}) {
   const [data,setData]=useState<StrokeData|null>(),[failed,setFailed]=useState(false),[retry,setRetry]=useState(0);
   const [strokes,setStrokes]=useState<Trace[]>([]),[active,setActive]=useState<Trace>();
+  const [saveError,setSaveError]=useState(false);
   const [grade,setGrade]=useState<DrawingGrade>(),[reference,setReference]=useState(false);
   const paths=useRef<SVGGElement>(null);
   const pointer=useRef<{id:number;points:Trace}|null>(null);
@@ -82,7 +85,7 @@ function DrawingBoard({character}:{character:string}) {
     setActive(undefined);
   }
   function check() {
-    if (!paths.current) return;
+    if (!paths.current||grade) return;
     const expected=Array.from(paths.current.querySelectorAll('path'),path=>{
       const length=path.getTotalLength();
       return Array.from({length:65},(_,i)=>{
@@ -90,7 +93,9 @@ function DrawingBoard({character}:{character:string}) {
         return {x,y};
       });
     });
-    setGrade(gradeDrawing(strokes,expected));setReference(true);
+    const result=gradeDrawing(strokes,expected);
+    setGrade(result);setReference(true);setSaveError(false);
+    if (kanjiIn(character).length) void recordKanjiDrawing(character,result.verdict).catch(()=>setSaveError(true));
   }
   function clear(all:boolean) {
     setStrokes(previous=>all?[]:previous.slice(0,-1));
@@ -123,8 +128,9 @@ function DrawingBoard({character}:{character:string}) {
     <div className="drawing-controls">
       <button disabled={!strokes.length||!!active} onClick={()=>clear(false)}><Undo2 size={16}/> Undo</button>
       <button disabled={!strokes.length||!!active} onClick={()=>clear(true)}><Eraser size={16}/> Clear</button>
-      <button disabled={!strokes.length||!!active} className="primary" onClick={check}><Check size={16}/> Check</button>
+      <button disabled={!strokes.length||!!active||!!grade} className="primary" onClick={check}><Check size={16}/> Check</button>
     </div>
+    {saveError&&<p role="alert">Drawing progress couldn’t be saved.</p>}
     {grade&&<section className="panel drawing-result" aria-live="polite">
       <h2 className="drawing-verdict" data-verdict={grade.verdict}>{grade.verdict}</h2>
       <div className="drawing-scores">

@@ -11,6 +11,7 @@ import {delay,LEVELS,reducedMotion,shuffledFrom} from '../lib/util';
 import {ExampleBox,isControl,Japanese,Tag,useKeys,useScrollLock,WordAnswer,type OpenKanji} from './Common';
 import {DailyForm} from './DailyForm';
 import {DrawKanji} from './DrawKanji';
+import {KanjiBrowse} from './KanjiBrowse';
 import type {DashboardData} from './Home';
 
 type Entry={word:Word;level:number;example?:Example};
@@ -23,7 +24,7 @@ function statusMatches(item:Item|undefined,filter:Filter) {
 }
 
 export function Browse({registry,settings,data,update,onKanji,studyWord}:{registry:Registry;settings:Settings;data:DashboardData;update:(patch:Partial<Settings>)=>void;onKanji:OpenKanji;studyWord:(id:string)=>void}) {
-  const [tab,setTab]=useState<'words'|'grammar'>('words'),[query,setQuery]=useState(''),[filter,setFilter]=useState<Filter>('All');
+  const [tab,setTab]=useState<'words'|'grammar'|'kanji'>('words'),[query,setQuery]=useState(''),[filter,setFilter]=useState<Filter>('All');
   const [deck,setDeck]=useState(settings.customDecks[0]??'jlpt-n'+settings.vocabLevel),[grammarLevel,setGrammarLevel]=useState(0);
   const [page,setPage]=useState(60),[expanded,setExpanded]=useState(''),[viewer,setViewer]=useState<{entries:Entry[];first:Entry}>();
   const [error,setError]=useState(''),[adding,setAdding]=useState(false),[editing,setEditing]=useState<Entry>(),[drawing,setDrawing]=useState<Word>();
@@ -78,8 +79,21 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
     return {total:list.length,known:list.filter(word=>data.items.get(word.id)?.status==='known').length};
   },[deckLevel,registry,settings,data.items]);
   const count=tab==='words'?words.length:grammar.length;
+  const tabs=<div className="segmented browse-tabs">{(['words','grammar','kanji'] as const).map(value=>(
+    <button key={value} aria-pressed={tab===value} onClick={()=>filterReset(()=>{setTab(value);setQuery('');})}>{value==='words'?'Words':value==='grammar'?'Grammar':'Kanji'}</button>
+  ))}</div>;
+  const wordViewer=viewer&&<Viewer entries={viewer.entries} first={viewer.first} settings={settings} update={update}
+    close={()=>setViewer(undefined)} foot={foot} onKanji={onKanji}/>;
+  if (tab==='kanji') return <main className="page browse-page">
+    <KanjiBrowse registry={registry} tabs={tabs} onKanji={onKanji} openWord={(word,related)=>{
+      const entries=related.map(item=>({word:item,level:registry.levels.get(item.id)??0,example:registry.examples.get(item.id)}));
+      const first=entries.find(entry=>entry.word.id===word.id);
+      if (first) setViewer({entries,first});
+    }}/>
+    {wordViewer}
+  </main>;
   return <main className="page browse-page">
-    <section className="panel browse-controls"><div className="segmented browse-tabs">{(['words','grammar'] as const).map(value=><button key={value} aria-pressed={tab===value} onClick={()=>filterReset(()=>{setTab(value);setQuery('');})}>{value==='words'?'Words':'Grammar'}</button>)}</div>
+    <section className="panel browse-controls">{tabs}
       <label className="search"><Search size={19}/><input value={query} onChange={event=>filterReset(()=>setQuery(event.target.value))} placeholder={tab==='words'?'Search kanji, reading, or English':'Search grammar'} aria-label={tab==='words'?'Search kanji, reading, or English':'Search grammar'}/></label>
       <div className="filter-line"><span>{tab==='words'?'Deck':'Level'}</span><div className="chips deck-filters">
         {tab==='words'?[{id:'all',name:'All'},...LEVELS.map(level=>({id:'jlpt-n'+level,name:'N'+level})),...registry.decks].map(item=>
@@ -127,7 +141,7 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
     {!count&&<div className="panel empty">No matches. Try a different search or filter.</div>}
     {count>page&&<button className="show-more" onClick={()=>setPage(page+60)}>Show more</button>}
     {drawing&&<DrawKanji target={{expression:displayForm(drawing.e),reading:displayForm(drawing.r),index:0}} close={()=>setDrawing(undefined)}/>}
-    {viewer&&<Viewer entries={viewer.entries} first={viewer.first} settings={settings} update={update} close={()=>setViewer(undefined)} foot={foot} onKanji={onKanji}/>}
+    {wordViewer}
   </main>;
 }
 function Foot({item,level,daily,due,addDaily,edit,learn,known,reset,busy=false}:{item?:Item;level:number;daily?:boolean;due?:Date;addDaily?:()=>void;edit?:()=>void;learn?:()=>void;known?:()=>void;reset:()=>void;busy?:boolean}) {

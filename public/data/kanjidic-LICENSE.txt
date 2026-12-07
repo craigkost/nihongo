@@ -1,0 +1,13 @@
+Kizami's kanjidic.json is adapted from the KANJIDIC2 dictionary file.
+This file is the property of the Electronic Dictionary Research and
+Development Group and is used in conformance with the Group's licence.
+
+Kizami extracted the Japanese on'yomi and kun'yomi readings and English
+meanings, joined the okurigana separators in kun'yomi, and converted
+the result from XML to JSON. The derived data is distributed under
+Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+
+Project documentation: https://www.edrdg.org/wiki/index.php/KANJIDIC_Project
+Source: https://www.edrdg.org/kanjidic/kanjidic2.xml.gz
+EDRDG licence and notices: https://www.edrdg.org/edrdg/licence.html
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/

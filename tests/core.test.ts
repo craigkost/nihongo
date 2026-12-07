@@ -3,7 +3,8 @@ import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {readFileSync,existsSync} from 'node:fs';
 import {acceptedForms,checkCloze,checkReading,checkWriting,displayForm,normalize} from '../src/lib/answer';
 import {fillCloze,loadRegistry,loadStrokes,parseCloze,StrokeLoadError,withDailyEntries,type Registry,type Word} from '../src/lib/data';
-import {db,defaults,exportBackup,getSettings,importBackup,resetEverything,saveDailyEntry,editDailyEntry,deleteDailyEntry} from '../src/lib/db';
+import {db,defaults,exportBackup,getSettings,importBackup,resetEverything,recordKanjiDrawing,saveDailyEntry,editDailyEntry,deleteDailyEntry} from '../src/lib/db';
+import {kanjiSubjects} from '../src/lib/kanji';
 import {furigana} from '../src/lib/furigana';
 import {findHighlight} from '../src/lib/highlight';
 import {applyPlacement,continues,recommendLevel,sampleWords,summarizePlacement} from '../src/lib/placement';
@@ -166,6 +167,21 @@ describe('storage and scheduling',()=>{
     expect(after.words.has(kana.id)).toBe(false);
     expect(await db.cards.toArray()).toEqual(before);
   });
+  it('records kanji attempts independently and round-trips them through backups',async()=>{
+    await introduceWord(meet.id,5,'new',now);
+    const cards=await db.cards.toArray();
+    await Promise.all([recordKanjiDrawing('会','Wrong',+now),recordKanjiDrawing('会','Almost',+now+1)]);
+    await recordKanjiDrawing('本','Correct',+now+2);
+    const backup=await exportBackup();
+    await resetEverything();
+    await importBackup(backup);
+    expect(await db.kanjiProgress.get('会')).toMatchObject({attempts:2,lastVerdict:'Almost'});
+    expect(await db.kanjiProgress.get('本')).toMatchObject({attempts:1,lastVerdict:'Correct'});
+    expect(await db.cards.toArray()).toEqual(cards);
+    await importBackup({...backup,kanjiProgress:undefined});
+    expect(await db.kanjiProgress.count()).toBe(0);
+    expect(await db.cards.toArray()).toEqual(cards);
+  });
   it('preserves existing placements, queues misses, and saves the starting level',async()=>{
     await introduceWord(meet.id,5,'new',now);
     const before=await db.items.get(meet.id);
@@ -197,6 +213,15 @@ it('bundles valid attributed examples and preserves the approved sentence pairs'
   expect(examples['そろそろ|そろそろ'].source?.jpId).toBe(204462);
   expect(examples['アイスクリーム|アイスクリーム'].source?.jpId).toBe(234693);
   expect(examples['立ち寄る|たちよる']).toMatchObject({match:'立ち寄った',source:{jpId:111920,enId:291758}});
+});
+
+it('groups each kanji once by first vocabulary level and links words across levels',()=>{
+  const later=word('会議','かいぎ'),custom=word('再会','さいかい');
+  const registry:Registry={words:new Map([meet,later,custom].map(value=>[value.id,value])),
+    levels:new Map([[meet.id,5],[later.id,3]]),lists:[[meet],[],[later],[],[]],decks:[],examples:new Map()};
+  expect(kanjiSubjects(registry).find(entry=>entry.character==='会')).toMatchObject({firstLevel:5,words:[meet,later,custom]});
+  expect(kanjiSubjects(registry).find(entry=>entry.character==='議')?.firstLevel).toBe(3);
+  expect(kanjiSubjects(registry).find(entry=>entry.character==='再')?.firstLevel).toBeUndefined();
 });
 
 describe('queues and session reports',()=>{

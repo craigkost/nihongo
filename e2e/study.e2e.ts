@@ -363,3 +363,41 @@ test('stroke order opens drawing on the selected kanji and returns to it',async(
   await expect(drawing).toHaveCount(0);
   await expect(stroke.getByRole('img',{name:'Stroke order for 食'})).toBeVisible();
 });
+
+
+test('Kanji groups characters by first appearance and saves drawing progress across reloads',async({page})=>{
+  await page.goto('/');
+  const browse=page.getByRole('navigation').getByRole('button',{name:'Browse'});
+  const kanjiTab=page.getByRole('button',{name:'Kanji',exact:true});
+  const search=page.getByRole('textbox',{name:'Search kanji, readings, or meaning'});
+  const tile=page.locator('.kanji-tile').filter({has:page.locator('strong').getByText('一',{exact:true})});
+  await browse.click();
+  await kanjiTab.click();
+  await search.fill('一');
+  await page.locator('.deck-filters').getByRole('button',{name:'N5',exact:true}).click();
+  await tile.click();
+  await expect(page.getByText('First appears in N5')).toBeVisible();
+  await expect(page.locator('.kanji-readings')).toContainText('イチ');
+  await expect(page.locator('.kanji-readings')).toContainText('ひとつ');
+  await expect(page.getByRole('heading',{name:'Related words',exact:false})).toBeVisible();
+  await page.getByRole('button',{name:'Draw',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Draw kanji'});
+  const board=dialog.getByRole('img',{name:'Drawing grid for 一'});
+  await expect(board).toBeVisible();
+  const box=(await board.boundingBox())!;
+  await page.mouse.move(box.x+box.width*.12,box.y+box.height*.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.89,box.y+box.height*.46,{steps:14});
+  await page.mouse.up();
+  await dialog.getByRole('button',{name:'Check',exact:true}).click();
+  await expect(dialog.getByRole('heading',{name:'Correct',exact:true})).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Check',exact:true})).toBeDisabled();
+  await dialog.getByRole('button',{name:'Back to kanji details'}).click();
+  await expect(page.getByText('1 attempt · Last result: Correct')).toBeVisible();
+  await page.reload();
+  await browse.click();await kanjiTab.click();await search.fill('一');
+  await expect(tile).toContainText('Correct');
+  await tile.click();
+  await expect(page.getByText('1 attempt · Last result: Correct')).toBeVisible();
+  expect(await readStore(page,'cards')).toHaveLength(0);
+});

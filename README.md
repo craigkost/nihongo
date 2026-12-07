@@ -45,6 +45,16 @@ The bundled grammar collection contains 175 original grammar points with two clo
 python3 scripts/import-tatoeba.py /path/to/exports
 ```
 
+## Kanji
+
+**Browse → Kanji** groups characters by the earliest level where they appear in Kizami’s JLPT words. Each character has its own drawing progress, included in browser backups. Readings and English meanings are adapted from EDRDG’s [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See [data attribution](public/data/kanjidic-LICENSE.txt).
+
+To regenerate the reading and meaning data from the official XML export:
+
+```sh
+python3 scripts/import-kanjidic.py /path/to/kanjidic2.xml.gz
+```
+
 ## Daily vocabulary
 
 In **Browse → Daily**, select **Add word** to look up an existing entry or create one with a reading and meaning. You can also select **Add to Daily** on a vocabulary card. Daily entries share the original word's schedule across decks. New Daily words come before new JLPT words within your daily limit, and **Study now** starts a word immediately. Browser backups include the words and memberships you add.

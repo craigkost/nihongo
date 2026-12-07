@@ -1,4 +1,5 @@
 import type {DailyEntry} from './data';
+import {drawingVerdicts,type DrawingVerdict} from './handwriting';
 import Dexie,{type Table} from 'dexie';
 import type {Card} from 'ts-fsrs';
 export type CardKind='read'|'write'|'grammar';
@@ -19,14 +20,18 @@ export const defaults:Settings={
 export interface PlacementLevel {level:number;tested:number;read:number;byEar:number}
 export interface PlacementResult {at:number;levels:PlacementLevel[]}
 type Meta={id:'settings';value:Settings}|{id:'placement';value:PlacementResult}|{id:'daily';value:DailyEntry[]};
+export interface KanjiProgress {character:string;attempts:number;lastVerdict:DrawingVerdict;lastPracticedAt:number}
+
 class KotobaDB extends Dexie {
   cards!:Table<StoredCard,string>;
   items!:Table<Item,string>;
   logs!:Table<ReviewLogRow,number>;
   meta!:Table<Meta,string>;
+  kanjiProgress!:Table<KanjiProgress,string>;
   constructor() {
     super('kotoba-srs');
     this.version(1).stores({cards:'id, kind, itemId, level, due, state',items:'id, type, level, status, introducedAt',logs:'++id, cardId, at',meta:'id'});
+    this.version(2).stores({kanjiProgress:'character'});
   }
 }
 export const db=new KotobaDB();
@@ -53,10 +58,18 @@ export const deleteDailyEntry=(id:string,shared:boolean)=>db.transaction('rw',db
     await db.items.delete(id);
   }
 });
-export const tables=[db.cards,db.items,db.logs,db.meta] as const;
+export function recordKanjiDrawing(character:string,lastVerdict:DrawingVerdict,lastPracticedAt=Date.now()) {
+  return db.transaction('rw',db.kanjiProgress,async()=>{
+    const previous=await db.kanjiProgress.get(character);
+    const progress={character,attempts:(previous?.attempts??0)+1,lastVerdict,lastPracticedAt};
+    return db.kanjiProgress.put(progress);
+  });
+}
+export const tables=[db.cards,db.items,db.logs,db.meta,db.kanjiProgress] as const;
 export async function exportBackup() {
   return db.transaction('r',[...tables],async()=>({
     app:'kotoba-srs',version:1,exportedAt:new Date().toISOString(),
+    kanjiProgress:await db.kanjiProgress.toArray(),
     cards:await db.cards.toArray(),items:await db.items.toArray(),logs:await db.logs.toArray(),meta:await db.meta.toArray(),
   }));
 }
@@ -64,6 +77,11 @@ export async function importBackup(raw:unknown) {
   if (!raw||typeof raw!=='object') throw new Error('Invalid backup');
   const backup=raw as Awaited<ReturnType<typeof exportBackup>>;
   if (backup.app!=='kotoba-srs'||backup.version!==1||![backup.cards,backup.items,backup.logs,backup.meta].every(Array.isArray)) throw new Error('Invalid Kizami backup');
+  const kanjiProgress=backup.kanjiProgress===undefined?[]:backup.kanjiProgress;
+  if (!Array.isArray(kanjiProgress)||kanjiProgress.some(row=>!row||
+      typeof row.character!=='string'||!/^\p{Unified_Ideograph}$/u.test(row.character)||
+      !Number.isSafeInteger(row.attempts)||row.attempts<1||
+      !drawingVerdicts.includes(row.lastVerdict)||!Number.isFinite(row.lastPracticedAt))) throw new Error('Invalid kanji progress');
   const cards=backup.cards.map(card=>{
     const due=new Date(card.due), last_review=card.last_review?new Date(card.last_review):undefined;
     if (!card.id||!Number.isFinite(+due)||(last_review&&!Number.isFinite(+last_review))) throw new Error('Invalid card');
@@ -77,7 +95,7 @@ export async function importBackup(raw:unknown) {
           (entry.example!=null&&(typeof entry.example.jp!=='string'||typeof entry.example.en!=='string'))))))) throw new Error('Invalid backup records');
   await db.transaction('rw',[...tables],async()=>{
     await Promise.all(tables.map(table=>table.clear()));
-    await Promise.all([db.cards.bulkAdd(cards),db.items.bulkAdd(backup.items),db.logs.bulkAdd(backup.logs),db.meta.bulkAdd(backup.meta)]);
+    await Promise.all([db.cards.bulkAdd(cards),db.items.bulkAdd(backup.items),db.logs.bulkAdd(backup.logs),db.meta.bulkAdd(backup.meta),db.kanjiProgress.bulkAdd(kanjiProgress)]);
   });
 }
 export const resetEverything=()=>db.transaction('rw',[...tables],()=>Promise.all(tables.map(table=>table.clear())));
