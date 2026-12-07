@@ -110,6 +110,7 @@ test('Browse quiz persists and the stroke viewer fits and recovers from a failed
   await stroke.getByRole('button',{name:'Try again'}).click();
   await expect(stroke.getByText('20/20',{exact:true})).toBeVisible();
   await expect(stroke.locator('.stroke-frames button')).toHaveCount(20);
+  await expect(stroke.locator('.stroke-frames svg').last()).toBeInViewport();
   await expect(stroke.getByRole('heading',{name:'Stroke order'})).toBeVisible();
   await expect(stroke.getByRole('img',{name:'Stroke order for 議'})).toHaveCSS('outline-width','1px');
   await expect(stroke.locator('.stroke-word')).toHaveCSS('font-weight','400');
@@ -370,9 +371,12 @@ test('stroke order opens drawing on the selected kanji and returns to it',async(
   await expect(profile.getByRole('heading',{name:/Related words/})).toBeVisible();
   await profile.getByRole('button',{name:'Back to stroke viewer'}).click();
   await expect(stroke.getByText('3/9',{exact:true})).toBeVisible();
+  const viewerBoard=await stroke.getByRole('img',{name:'Stroke order for 食'}).boundingBox();
   await stroke.getByRole('button',{name:'Draw',exact:true}).click();
   const drawing=page.getByRole('dialog',{name:'Draw kanji'});
-  await expect(drawing.getByRole('img',{name:'Drawing grid for 食'})).toBeVisible();
+  const drawBoard=drawing.getByRole('img',{name:'Drawing grid for 食'});
+  await expect(drawBoard).toBeVisible();
+  expect((await drawBoard.boundingBox())?.width).toBe(viewerBoard?.width);
   await drawing.getByRole('button',{name:'Back to stroke order'}).click();
   await expect(drawing).toHaveCount(0);
   await expect(stroke.getByRole('img',{name:'Stroke order for 食'})).toBeVisible();

@@ -53,8 +53,6 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
   function select(character?:string) {
     setRelatedLimit(12);setSelected(character);window.scrollTo(0,0);
   }
-  const attribution=<small className="kanji-credit">Readings and meanings from EDRDG’s <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noreferrer">KANJIDIC2</a>
-    {' · '}<a href={import.meta.env.BASE_URL+'data/kanjidic-LICENSE.txt'} target="_blank" rel="noreferrer">CC BY-SA 4.0</a></small>;
   const dictionaryStatus=readingError?<p className="muted">Kanji readings couldn’t be loaded. <button className="link" onClick={()=>{setReadingError(false);setRetry(value=>value+1);}}>Retry</button></p>:
     !dictionary?<p className="muted" role="status">Loading readings…</p>:null;
   if (subject&&kanjiTarget) return <>
@@ -77,7 +75,6 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
       <h2>Drawing progress</h2>
       <p className="muted">{progressError?'Drawing progress couldn’t be loaded.':result?
         `${result.attempts} ${result.attempts===1?'attempt':'attempts'} · Last result: ${result.lastVerdict}`:'No attempts yet.'}</p>
-      {attribution}
     </section>
     <section className="panel kanji-related">
       <h2>Related words <small>{subject.words.length}</small></h2>
@@ -113,6 +110,5 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
     })}</div>
     {!matches.length&&<p className="muted">No matching kanji.</p>}
     {limit<matches.length&&<button className="show-more" onClick={()=>setLimit(value=>value+60)}>Show more</button>}
-    {attribution}
   </>;
 }

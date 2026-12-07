@@ -67,7 +67,11 @@ export function Settings({value,update,reload,placement}:{
         }}>Reset everything</button>
         {message&&<p role="status">{message}</p>}
       </Section>
-      <Section icon={<Info size={18}/>} title="About"><p className="muted">Scheduling: <a href="https://github.com/open-spaced-repetition/ts-fsrs">FSRS (ts-fsrs)</a>. Vocabulary: <a href="https://github.com/jamsinclair/open-anki-jlpt-decks">open-anki-jlpt-decks (MIT)</a>, based on Jonathan Waller's JLPT lists. Stroke order: <a href="https://kanjivg.tagaini.net/">KanjiVG by Ulrich Apel (CC BY-SA 3.0)</a>. Note that JLPT has not published official word lists since 2010; level assignments are community estimates.</p></Section>
+      <Section icon={<Info size={18}/>} title="About"><p className="muted">Scheduling: <a href="https://github.com/open-spaced-repetition/ts-fsrs">FSRS (ts-fsrs)</a>. Vocabulary: <a href="https://github.com/jamsinclair/open-anki-jlpt-decks">open-anki-jlpt-decks (MIT)</a>, based on Jonathan Waller's JLPT lists. Note that JLPT has not published official word lists since 2010; level assignments are community estimates.</p></Section>
+      <Section icon={<Info size={18}/>} title="Credits">
+        <p className="muted">Stroke paths adapted from <a href="https://kanjivg.tagaini.net/">KanjiVG</a> by Ulrich Apel and contributors. <a href={import.meta.env.BASE_URL+'kanji/LICENSE.txt'}>CC BY-SA 3.0</a></p>
+        <p className="muted">Readings and meanings adapted from the Electronic Dictionary Research and Development Group’s <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a>. <a href={import.meta.env.BASE_URL+'data/kanjidic-LICENSE.txt'}>CC BY-SA 4.0 and source notices</a></p>
+      </Section>
     </div>
   </main>;
 }

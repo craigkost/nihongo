@@ -48,7 +48,11 @@ export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>voi
     return ()=>clearTimeout(timer);
   },[count,playing,total]);
   useEffect(()=>{
-    if (activeFrame.current&&matchMedia('(max-height: 550px)').matches) activeFrame.current.scrollIntoView({block:'nearest'});
+    const frame=activeFrame.current,strip=frame?.parentElement;
+    if (!frame||!strip) return;
+    const item=frame.getBoundingClientRect(),area=strip.getBoundingClientRect();
+    if (item.left<area.left) strip.scrollLeft+=item.left-area.left;
+    if (item.right>area.right) strip.scrollLeft+=item.right-area.right;
   },[count]);
   function step(next:number) {setPlaying(false);setCount(Math.max(0,Math.min(next,total)));}
   function play() {
@@ -63,12 +67,11 @@ export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>voi
         <h1>Stroke order</h1>
         <button ref={closeButton} className="round" onClick={close} aria-label="Close stroke order"><X size={20}/></button>
       </header>
-      <div className="drawing-word stroke-word" lang="ja">{chars.map((char,at)=>{
+      <div className="drawing-word stroke-word"><span lang="ja">{chars.map((char,at)=>{
         if (!hasKanji(char)) return <span className="muted" key={at}>{char}</span>;
         return repeats?<button key={at} className={at===index?'active':''} onClick={()=>setIndex(at)} aria-pressed={at===index}>{char}</button>:<span className="active" key={at}>{char}</span>;
-      })}</div>
-      <div className="stroke-meta">
-        {target.reading&&<small lang="ja">{target.reading}</small>}
+      })}</span>{target.reading&&<small lang="ja"> {target.reading}</small>}</div>
+      <div className="drawing-instruction">
         <button className="link stroke-details-link" onClick={()=>{setPlaying(false);setDetails(true);}}>Kanji details</button>
       </div>
       {error?<div className="stroke-state"><p>Couldn't load the stroke order for {ch}. Check the connection and try again.</p><button onClick={()=>setRetry(value=>value+1)}>Try again</button></div>:
@@ -87,9 +90,6 @@ export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>voi
           <span>{i+1}</span><svg viewBox="0 0 109 109" aria-hidden="true">{data.s.slice(0,i+1).map((path,j)=><path key={j} className={i===j?'ink recent':'ghost'} d={path}/>)}</svg>
         </button>)}</div>
         <button className="primary stroke-draw-action" onClick={()=>{setPlaying(false);setDrawing(true);}}><Pencil size={16}/> Draw</button></>}
-      <footer>Reference strokes from <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noreferrer">KanjiVG</a>
-        {' · '}<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>
-      </footer>
     </div>
     {details&&<dialog ref={detailDialog} className="drawing-page" aria-label="Kanji details" onCancel={event=>{event.preventDefault();setDetails(false);}}>
       <main className="page narrow kanji-from-stroke">

@@ -31,9 +31,6 @@ export function DrawKanji({target,close,returnLabel='Back to Browse'}:{target:Ka
         {characters.map(char=><button key={char} aria-pressed={char===character} onClick={()=>setCharacter(char)} lang="ja">{char}</button>)}
       </div>}
       <DrawingBoard key={character} character={character}/>
-      <footer>Reference strokes from <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noreferrer">KanjiVG</a>
-        {' · '}<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a>
-      </footer>
     </main>
   </dialog>;
 }
