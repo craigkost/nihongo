@@ -336,6 +336,7 @@ test('Browse opens kanji drawing and grades a traced stroke on a phone viewport'
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await expect(practice.getByText('1 / 1 strokes')).toBeVisible();
   await practice.getByRole('button',{name:'Check',exact:true}).click();
+  await expect(practice.getByRole('heading',{name:'Correct',exact:true})).toBeVisible();
   await expect(practice.locator('.drawing-scores strong')).toHaveText(['100%','100%','100%']);
   await expect(practice.getByRole('button',{name:'Hide reference'})).toHaveAttribute('aria-pressed','true');
   await practice.getByRole('button',{name:'Undo'}).click();

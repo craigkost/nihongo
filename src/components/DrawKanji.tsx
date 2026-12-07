@@ -125,6 +125,7 @@ function DrawingBoard({character}:{character:string}) {
       <button disabled={!strokes.length||!!active} className="primary" onClick={check}><Check size={16}/> Check</button>
     </div>
     {grade&&<section className="panel drawing-result" aria-live="polite">
+      <h2 className="drawing-verdict" data-verdict={grade.verdict}>{grade.verdict}</h2>
       <div className="drawing-scores">
         <div><strong>{grade.order}%</strong><small>Order</small></div>
         <div><strong>{grade.direction}%</strong><small>Direction</small></div>

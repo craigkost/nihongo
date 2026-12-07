@@ -352,6 +352,10 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 .drawing-number {font:5px system-ui;fill:var(--accent);paint-order:stroke;stroke:var(--panel);stroke-width:1.1}
 .drawing-status,.drawing-content footer {font-size:.82rem;color:var(--muted)}
 .drawing-status {width:min(100%,340px,52dvh);justify-self:center}
+.drawing-verdict {margin:0 0 12px;text-align:center}
+.drawing-verdict[data-verdict="Correct"] {color:var(--good)}
+.drawing-verdict[data-verdict="Almost"] {color:var(--amber-fg)}
+.drawing-verdict[data-verdict="Wrong"] {color:var(--again)}
 .drawing-scores {display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
 .drawing-scores strong,.drawing-scores small {display:block}
 .drawing-result p {margin:10px 0 0}

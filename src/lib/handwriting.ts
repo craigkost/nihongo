@@ -66,12 +66,13 @@ function assign(cost:number[][]) {
 }
 
 export interface DrawingGrade {
+  verdict:'Correct'|'Almost'|'Wrong';
   shape:number;order:number;direction:number;
   strokes:{expected:number|null;quality:number;reversed:boolean}[];
 }
 
 export function gradeDrawing(drawn:Trace[],reference:Trace[]):DrawingGrade {
-  if (!drawn.length||!reference.length) return {shape:0,order:0,direction:0,strokes:[]};
+  if (!drawn.length||!reference.length) return {verdict:'Wrong',shape:0,order:0,direction:0,strokes:[]};
   const actualBounds=bounds(drawn),expectedBounds=bounds(reference);
   // A small whole-character adjustment tolerates centering and size differences
   // while retaining the placement and proportions of the individual strokes.
@@ -101,10 +102,10 @@ export function gradeDrawing(drawn:Trace[],reference:Trace[]):DrawingGrade {
     return {expected:j,quality:Math.round(100*clamp((matchLimit-match.cost)/(matchLimit-4),0,1)),reversed:match.reversed};
   });
   const percent=(n:number)=>Math.round(100*n/count);
-  return {
-    shape:Math.round(strokes.reduce((sum,stroke)=>sum+stroke.quality,0)/count),
-    order:percent(strokes.filter((stroke,index)=>stroke.expected===index).length),
-    direction:percent(strokes.filter(stroke=>stroke.expected!==null&&!stroke.reversed).length),
-    strokes,
-  };
+  const shape=Math.round(strokes.reduce((sum,stroke)=>sum+stroke.quality,0)/count);
+  const order=percent(strokes.filter((stroke,index)=>stroke.expected===index).length);
+  const direction=percent(strokes.filter(stroke=>stroke.expected!==null&&!stroke.reversed).length);
+  const wrong=!sameCount||shape<55||strokes.some(stroke=>stroke.expected===null||stroke.quality<30);
+  const correct=order===100&&direction===100&&shape>=85&&strokes.every(stroke=>stroke.quality>=75);
+  return {verdict:wrong?'Wrong':correct?'Correct':'Almost',shape,order,direction,strokes};
 }
