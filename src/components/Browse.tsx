@@ -6,7 +6,7 @@ import {displayForm,normalize} from '../lib/answer';
 import {DAILY_DECK_ID,fillCloze,isSharedDailyWord,type Example,type Registry,type Word} from '../lib/data';
 import {deleteDailyEntry,editDailyEntry,saveDailyEntry,type Item,type Settings} from '../lib/db';
 import {customProgress,isStudyable} from '../lib/queue';
-import {formatInterval,introduceWord,markKnown,resetItem} from '../lib/srs';
+import {activeReviewCards,formatInterval,introduceWord,markKnown,resetItem} from '../lib/srs';
 import {delay,LEVELS,reducedMotion,shuffledFrom} from '../lib/util';
 import {ExampleBox,isControl,Japanese,Tag,useKeys,useScrollLock,WordAnswer,type OpenKanji} from './Common';
 import {DailyForm} from './DailyForm';
@@ -31,12 +31,12 @@ export function Browse({registry,settings,data,update,onKanji,studyWord}:{regist
   const sharedEdit=!!editing&&isSharedDailyWord(registry,editing.word.id);
   const dueByItem=useMemo(()=>{
     const map=new Map<string,Date>();
-    data.cards.forEach(card=>{
+    activeReviewCards(data.cards,settings.includeWritingReviews).forEach(card=>{
       const id=card.kind==='grammar'?'g:'+card.itemId:card.itemId;
       if (!map.has(id)) map.set(id,card.due);
     });
     return map;
-  },[data.cards]);
+  },[data.cards,settings.includeWritingReviews]);
   const words=useMemo(()=>{
     const input=query.trim().toLowerCase(), kana=normalize(toHiragana(input));
     let chosen:Entry[];

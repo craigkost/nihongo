@@ -2,7 +2,7 @@ import {ArrowRight,BookOpen,BookText,ChevronDown,ClipboardCheck,Flame,Layers3,Pa
 import type {Registry} from '../lib/data';
 import type {Item,PlacementResult,ReviewLogRow,Settings,StoredCard} from '../lib/db';
 import {deckProgress} from '../lib/queue';
-import {formatInterval} from '../lib/srs';
+import {activeReviewCards,formatInterval} from '../lib/srs';
 import {startOfDay} from '../lib/util';
 export interface DashboardData {items:Map<string,Item>;cards:StoredCard[];logs:ReviewLogRow[];placement?:PlacementResult}
 export function Home({registry,data,settings,study,placement,dismiss,browse}:{
@@ -16,11 +16,12 @@ export function Home({registry,data,settings,study,placement,dismiss,browse}:{
   if (!days.has(+day)) day.setDate(day.getDate()-1);
   let streak=0;
   while (streak<400&&days.has(+day)) {streak++;day.setDate(day.getDate()-1);}
-  const due=data.cards.filter(card=>card.due<=now).length;
+  const cards=activeReviewCards(data.cards,settings.includeWritingReviews);
+  const due=cards.filter(card=>card.due<=now).length;
   const introduced=[...data.items.values()].filter(item=>(item.introducedAt??0)>=boundary);
   const words=Math.max(0,settings.newWordsPerDay-introduced.filter(item=>item.type==='word').length);
   const grammar=Math.max(0,settings.newGrammarPerDay-introduced.filter(item=>item.type==='grammar').length);
-  const dueText=data.cards.length?'Next review in '+formatInterval(data.cards[0].due)+'. ':'';
+  const dueText=cards.length?'Next review in '+formatInterval(cards[0].due)+'. ':'';
   const progress=deckProgress(registry,data.items,settings);
   const counters=[
     {label:'to review',value:due,icon:RotateCcw,tone:'blue'},

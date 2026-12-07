@@ -9,12 +9,12 @@ export interface Item {id:string;type:'word'|'grammar';level:number;status:'queu
 export interface ReviewLogRow {id?:number;cardId:string;kind:CardKind;rating:Grade;result:string;at:number}
 export interface Settings {
   vocabLevel:number;includeJlpt:boolean;customDecks:string[];grammarLevel:number;newWordsPerDay:number;newGrammarPerDay:number;
-  retention:number;excludeKanaOnlyWords:boolean;theme:'system'|'light'|'dark';answerMode:'type'|'speed';browseShuffle:boolean;
+  includeWritingReviews:boolean;retention:number;excludeKanaOnlyWords:boolean;theme:'system'|'light'|'dark';answerMode:'type'|'speed';browseShuffle:boolean;
   browseQuiz:boolean;silentModeReminder:boolean;placementDone:boolean;
 }
 export const defaults:Settings={
   vocabLevel:5,includeJlpt:true,customDecks:[],grammarLevel:4,newWordsPerDay:10,newGrammarPerDay:2,retention:.9,
-  excludeKanaOnlyWords:false,theme:'system',answerMode:'type',browseShuffle:false,browseQuiz:false,silentModeReminder:true,placementDone:false,
+  includeWritingReviews:false,excludeKanaOnlyWords:false,theme:'system',answerMode:'type',browseShuffle:false,browseQuiz:false,silentModeReminder:true,placementDone:false,
 };
 export interface PlacementLevel {level:number;tested:number;read:number;byEar:number}
 export interface PlacementResult {at:number;levels:PlacementLevel[]}

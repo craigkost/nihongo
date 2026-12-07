@@ -3,6 +3,11 @@ import {db,type CardKind,type Choice,type Grade,type Item,type StoredCard} from 
 import {hasKanji} from './answer';
 import {startOfDay} from './util';
 export const DAY=86400000;
+export function activeReviewCards(cards:StoredCard[],includeWritingReviews:boolean) {
+  if (includeWritingReviews) return cards;
+  const reading=new Set(cards.filter(card=>card.kind==='read').map(card=>card.itemId));
+  return cards.filter(card=>card.kind!=='write'||!reading.has(card.itemId));
+}
 export const GRADES=[1,2,3,4] as const;
 export const gradeNames={1:'Again',2:'Hard',3:'Good',4:'Easy'} as const;
 let scheduler=fsrs(generatorParameters({enable_fuzz:true,request_retention:.9}));

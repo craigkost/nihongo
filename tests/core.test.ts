@@ -9,7 +9,7 @@ import {findHighlight} from '../src/lib/highlight';
 import {applyPlacement,continues,recommendLevel,sampleWords,summarizePlacement} from '../src/lib/placement';
 import {itemsById,nextNewGrammar,nextNewWords} from '../src/lib/queue';
 import {formatDuration,pickStep,summarize,type SessionEvent} from '../src/lib/session';
-import {formatInterval,introduceGrammar,introduceWord,introducedToday,previewIntervals,recordReview,undoIntroduce,undoReview} from '../src/lib/srs';
+import {activeReviewCards,formatInterval,introduceGrammar,introduceWord,introducedToday,previewIntervals,recordReview,undoIntroduce,undoReview} from '../src/lib/srs';
 import {LEVELS,memo,shuffledFrom,startOfDay} from '../src/lib/util';
 import {GRAMMAR} from '../src/data/grammar';
 
@@ -95,6 +95,17 @@ describe('storage and scheduling',()=>{
     expect(startOfDay(new Date(2026,3,7,3)).getDate()).toBe(6);
     expect(+previewIntervals(read,now)[4].card.due).toBeGreaterThan(+previewIntervals(read,now)[1].card.due);
     expect(formatInterval(new Date(+now+6*60000),now)).toBe('6m');
+  });
+  it('pauses paired writing reviews by default without dropping kana or grammar cards',async()=>{
+    await introduceWord(meet.id,5,'new',now);
+    await introduceWord(kana.id,5,'new',now);
+    await introduceGrammar('n5-tai',5,1,'new',now);
+    const cards=await db.cards.toArray();
+    expect(activeReviewCards(cards,defaults.includeWritingReviews).map(card=>card.id)).toEqual(
+      cards.filter(card=>card.id!=='write:'+meet.id).map(card=>card.id),
+    );
+    expect(activeReviewCards(cards,true)).toEqual(cards);
+    expect(await db.cards.toArray()).toEqual(cards);
   });
   it('undoes reviews and restores an exact queued snapshot',async()=>{
     const previous={id:meet.id,type:'word',level:5,status:'queued',byEar:true,updatedAt:12} as const;

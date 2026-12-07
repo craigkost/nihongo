@@ -6,7 +6,7 @@ import {fillCloze,parseCloze,type GrammarPoint,type Registry} from '../lib/data'
 import {db,type Choice,type Grade,type Settings,type StoredCard} from '../lib/db';
 import {itemsById,nextNewGrammar,nextNewWords,type QueuedWord} from '../lib/queue';
 import {formatDuration,LESSON_SIZE,pickStep,summarize,type SessionEvent} from '../lib/session';
-import {formatInterval,GRADES,gradeNames,introduceGrammar,introduceWord,introducedToday,learnAhead,previewIntervals,recordReview,undoIntroduce,undoReview} from '../lib/srs';
+import {activeReviewCards,formatInterval,GRADES,gradeNames,introduceGrammar,introduceWord,introducedToday,learnAhead,previewIntervals,recordReview,undoIntroduce,undoReview} from '../lib/srs';
 import {delay,reducedMotion,tomorrow,useTip} from '../lib/util';
 import {AnswerInput,Audio,ExampleBox,isControl,Japanese,Progress,Tag,useKeys,WordAnswer,type OpenKanji} from './Common';
 
@@ -42,7 +42,7 @@ export function Study({registry,settings,update,home,onKanji,firstWord}:{
       db.items.toArray(),db.cards.orderBy('due').toArray(),introducedToday('word'),introducedToday('grammar'),
     ]);
     const now=new Date();
-    const valid=allCards.filter(card=>card.kind==='grammar'?!!GRAMMAR_BY_ID.get(card.itemId)?.examples[card.example??0]:registry.words.has(card.itemId));
+    const valid=activeReviewCards(allCards,current.includeWritingReviews).filter(card=>card.kind==='grammar'?!!GRAMMAR_BY_ID.get(card.itemId)?.examples[card.example??0]:registry.words.has(card.itemId));
     const originalDue=valid.filter(card=>card.due<=now);
     const immediate=originalDue.find(card=>card.kind!=='grammar'&&card.itemId===preferredWord.current);
     preferredWord.current=undefined;

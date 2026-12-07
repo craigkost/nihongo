@@ -43,6 +43,7 @@ export function Settings({value,update,reload,placement}:{
         <p className="muted">Higher retention means you forget less but get more reviews. 90% is a good balance.</p>
         <label className="checkbox"><input type="checkbox" checked={value.silentModeReminder} onChange={event=>update({silentModeReminder:event.target.checked})}/> Remind me about the iPhone silent switch when audio plays</label>
         <label className="checkbox"><input type="checkbox" checked={!value.excludeKanaOnlyWords} onChange={event=>update({excludeKanaOnlyWords:!event.target.checked})}/> Include kana-only words</label>
+        <label className="checkbox"><input type="checkbox" checked={value.includeWritingReviews} onChange={event=>update({includeWritingReviews:event.target.checked})}/> Include definition-first writing reviews</label>
         <button disabled={tips} onClick={()=>{resetTips();setTips(true);}}>{tips?'Tips will show again':'Show tips again'}</button>
         <p className="muted">Explanations shown during your first few lessons</p>
       </Section>
