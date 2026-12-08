@@ -5,11 +5,13 @@ import {loadStrokes,type StrokeData} from '../lib/data';
 import {recordKanjiDrawing} from '../lib/db';
 import {kanjiIn} from '../lib/kanji';
 import {drawingSize,gradeDrawing,type DrawingGrade,type Point,type Trace} from '../lib/handwriting';
-import {KanjiPicker,useScrollLock,type KanjiTarget} from './Common';
+import {KanjiPicker,ShareLink,useScrollLock,type KanjiTarget} from './Common';
 
-export function DrawKanji({target,close,returnLabel='Back to Browse'}:{target:KanjiTarget;close:()=>void;returnLabel?:string}) {
+export function DrawKanji({target,close,returnLabel='Back to Browse',onSelect}:{target:KanjiTarget;close:()=>void;returnLabel?:string;onSelect?:(index:number)=>void}) {
   const characters=[...target.expression];
-  const [index,setIndex]=useState(hasKanji(characters[target.index]??'')?target.index:characters.findIndex(hasKanji));
+  const initialIndex=hasKanji(characters[target.index]??'')?target.index:characters.findIndex(hasKanji);
+  const [localIndex,setIndex]=useState(initialIndex);
+  const index=onSelect?initialIndex:localIndex;
   const character=characters[index];
   const dialog=useRef<HTMLDialogElement>(null),heading=useRef<HTMLHeadingElement>(null);
   useScrollLock();
@@ -25,9 +27,9 @@ export function DrawKanji({target,close,returnLabel='Back to Browse'}:{target:Ka
     <main className="drawing-content">
       <header className="drawing-header">
         <h1 id="drawing-title" ref={heading} tabIndex={-1}>Draw kanji</h1>
-        <button className="round" aria-label={returnLabel} onClick={close}><X size={20}/></button>
+        <div className="screen-actions"><ShareLink/><button className="round" aria-label={returnLabel} onClick={close}><X size={20}/></button></div>
       </header>
-      <KanjiPicker target={target} index={index} onSelect={setIndex}/>
+      <KanjiPicker target={target} index={index} onSelect={onSelect??setIndex}/>
       <DrawingBoard key={character} character={character}/>
     </main>
   </dialog>;

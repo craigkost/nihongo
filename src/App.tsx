@@ -13,15 +13,18 @@ import {Placement} from './components/Placement';
 import {Settings} from './components/Settings';
 import {Study} from './components/Study';
 import {Stroke} from './components/Stroke';
+import {useRoute,type View,type RoutePatch} from './lib/routes';
+import {displayForm,hasKanji} from './lib/answer';
+import {DrawKanji} from './components/DrawKanji';
 import type {KanjiTarget} from './components/Common';
 
-type View='home'|'study'|'browse'|'settings'|'placement';
 const nav=[{id:'home',label:'Home',icon:House},{id:'study',label:'Study',icon:BookOpen},{id:'browse',label:'Browse',icon:Library},{id:'settings',label:'Settings',icon:Gear}] as const;
 export function App() {
-  const [settings,setSettings]=useState<Preferences>(),[baseRegistry,setRegistry]=useState<Registry>(),[view,setView]=useState<View>('home');
+  const [settings,setSettings]=useState<Preferences>(),[baseRegistry,setRegistry]=useState<Registry>();
+  const {view,params,go}=useRoute();
   const [daily,setDaily]=useState<DailyEntry[]>([]),[studyWord,setStudyWord]=useState<string>();
   const registry=useMemo(()=>baseRegistry&&withDailyEntries(baseRegistry,daily),[baseRegistry,daily]);
-  const [data,setData]=useState<DashboardData>({items:new Map(),cards:[],logs:[]}),[stroke,setStroke]=useState<KanjiTarget>();
+  const [data,setData]=useState<DashboardData>({items:new Map(),cards:[],logs:[]});
   const [error,setError]=useState(''),[retry,setRetry]=useState(0),[silent,setSilent]=useState(false);
   const current=useRef<Preferences|undefined>(undefined),reminded=useRef(false);
   function apply(value:Preferences) {current.current=value;configureScheduler(value.retention);setSettings(value);}
@@ -35,7 +38,9 @@ export function App() {
   function navigate(next:View) {
     if (next!=='study') setStudyWord(undefined);
     if (next==='study'&&view!=='study') reminded.current=false;
-    setView(next);window.scrollTo(0,0);
+    const clear=next===view?Object.fromEntries([...params.keys()].map(key=>[key,undefined])):{};
+    go(next,next==='browse'?{...clear,deck:settings?.customDecks[0]??'jlpt-n'+(settings?.vocabLevel??5)}:clear);
+    window.scrollTo(0,0);
   }
   useEffect(()=>{
     let active=true;
@@ -70,6 +75,17 @@ export function App() {
     return ()=>clearTimeout(timer);
   },[silent]);
   if (!settings||!registry) return <div className="loading">{error?<><p role="alert">{error}</p><button onClick={()=>{setError('');setRetry(value=>value+1);}}>Try again</button></>:'読み込み中…'}</div>;
+  const practice=params.get('practice');
+  const expression=params.get('text')??'';
+  const index=Number(params.get('at')??0);
+  const chars=[...expression];
+  const selected=hasKanji(chars[index]??'')?index:chars.findIndex(hasKanji);
+  const target=selected>=0?{expression,reading:params.get('reading')??'',index:selected}:undefined;
+  function patchRoute(patch:RoutePatch,mode?:'push'|'replace'|'close') {go(view,patch,mode);}
+  function openPractice(target:KanjiTarget,kind:'stroke'|'draw'='stroke') {
+    patchRoute({practice:kind,text:target.expression,reading:target.reading,at:target.index||undefined});
+  }
+  function closePractice() {patchRoute({practice:undefined,text:undefined,reading:undefined,at:undefined,panel:undefined,drawAt:undefined,drawText:undefined,detail:undefined},'close');}
   return <div className={'app'+(view==='study'?' immersive':'')}>
     {view!=='study'&&<header className="app-header"><div className="header-inner">
       <button className="brand" onClick={()=>navigate('home')} aria-label="Kizami home"><span className="brand-icon"><BookOpen size={22}/></span></button>
@@ -77,11 +93,13 @@ export function App() {
     </div></header>}
     {error&&<div className="app-error" role="alert">{error}<button className="link" onClick={()=>setError('')}>Dismiss</button></div>}
     {view==='home'&&<Home registry={registry} data={data} settings={settings} study={()=>navigate('study')} placement={()=>navigate('placement')} dismiss={()=>update({placementDone:true})} browse={()=>navigate('browse')}/>}
-    {view==='study'&&<Study registry={registry} settings={settings} update={update} home={()=>navigate('home')} onKanji={setStroke} firstWord={studyWord}/>}
-    {view==='browse'&&<Browse registry={registry} settings={settings} data={data} update={update} onKanji={setStroke} studyWord={id=>{setStudyWord(id);navigate('study');}}/>}
+    {view==='study'&&<Study registry={registry} settings={settings} update={update} home={()=>navigate('home')} onKanji={openPractice} firstWord={studyWord}/>}
+    {view==='browse'&&<Browse params={params} patchRoute={patchRoute} openKanjiDraw={target=>openPractice(target,'draw')} openDraw={word=>openPractice({expression:displayForm(word.e),reading:displayForm(word.r),index:0},'draw')} registry={registry} settings={settings} data={data} update={update} onKanji={openPractice} studyWord={id=>{setStudyWord(id);navigate('study');}}/>}
     {view==='settings'&&<Settings registry={registry} value={settings} update={update} reload={reload} placement={()=>navigate('placement')}/>}
     {view==='placement'&&<Placement registry={registry} study={()=>navigate('study')} reload={reload}/>}
-    {stroke&&<Stroke target={stroke} registry={registry} close={()=>setStroke(undefined)}/>}
+    {practice==='stroke'&&target&&<Stroke key={expression} target={target} registry={registry} close={closePractice}
+      onSelect={index=>patchRoute({at:index||undefined},'replace')} params={params} patchRoute={patchRoute}/>}
+    {practice==='draw'&&target&&<DrawKanji key={expression} target={target} returnLabel={params.has('kanji')?'Back to kanji details':undefined} close={closePractice} onSelect={index=>patchRoute({at:index||undefined},'replace')}/>}
     {silent&&<div className="toast" role="status"><p><strong>No sound?</strong> Check your iPhone isn't in <strong>Silent Mode</strong>. The silent switch mutes the app's audio even when the volume is up.</p>
       <button onClick={()=>setSilent(false)}>Got it</button><button onClick={()=>{setSilent(false);update({silentModeReminder:false});}}>Don't show again</button></div>}
   </div>;

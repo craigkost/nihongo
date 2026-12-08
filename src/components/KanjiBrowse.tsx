@@ -7,15 +7,19 @@ import {db,type KanjiProgress} from '../lib/db';
 import type {Registry,Word} from '../lib/data';
 import {kanjiSubjects,loadKanjiReadings,type KanjiReading} from '../lib/kanji';
 import {LEVELS} from '../lib/util';
-import {Tag,type OpenKanji} from './Common';
-import {DrawKanji} from './DrawKanji';
+import {ShareLink,Tag,type OpenKanji} from './Common';
 
-export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,backToStroke,characters}:{
+export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,backToStroke,characters,route,openDraw,onCharacter}:{
   registry:Registry;tabs?:ReactNode;onKanji:OpenKanji;openWord?:(word:Word,related:Word[])=>void;
+  route?:{character?:string;level:number;query:string;select:(character?:string)=>void;setLevel:(level:number)=>void;setQuery:(query:string)=>void};
+  openDraw:(target:Parameters<OpenKanji>[0])=>void;
+  onCharacter?:(character?:string)=>void;
   initialCharacter?:string;backToStroke?:()=>void;characters?:string[];
 }) {
-  const [level,setLevel]=useState(0),[query,setQuery]=useState(''),[limit,setLimit]=useState(60);
-  const [selected,setSelected]=useState(initialCharacter),[drawing,setDrawing]=useState(false),[relatedLimit,setRelatedLimit]=useState(12);
+  const [limit,setLimit]=useState(60);
+  const level=route?.level??0,query=route?.query??'';
+  const [localCharacter,setSelected]=useState(initialCharacter),[relatedLimit,setRelatedLimit]=useState(12);
+  const selected=route?route.character:onCharacter?initialCharacter:localCharacter;
   const [dictionary,setDictionary]=useState<Record<string,KanjiReading>>(),[readingError,setReadingError]=useState(false),[retry,setRetry]=useState(0);
   const [progress,setProgress]=useState(new Map<string,KanjiProgress>()),[progressError,setProgressError]=useState(false);
   const profile=useRef<HTMLDivElement>(null);
@@ -58,7 +62,8 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
     </>;
   }
   function select(character?:string) {
-    setRelatedLimit(12);setSelected(character);
+    setRelatedLimit(12);
+    if (route) route.select(character); else if (onCharacter) onCharacter(character); else setSelected(character);
     (profile.current?.closest('dialog')??window).scrollTo(0,0);
   }
   function finishSwipe(event:PointerEvent<HTMLDivElement>) {
@@ -84,7 +89,7 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
       onClickCapture={event=>{if (suppressClick.current&&event.detail>0) {event.preventDefault();event.stopPropagation();}}}>
       <header className="drawing-header">
         <h1 tabIndex={-1}>Kanji details</h1>
-        <button className="round" aria-label="Close kanji details" onClick={backToStroke??(()=>select())}><X size={20}/></button>
+        <div className="screen-actions"><ShareLink/><button className="round" aria-label="Close kanji details" onClick={backToStroke??(()=>select())}><X size={20}/></button></div>
       </header>
       {sequence.length>1&&position>=0&&<div className="kanji-profile-nav" role="group" aria-label="Browse kanji">
         <button className="round" aria-label="Previous kanji" disabled={!previous} onClick={()=>previous&&select(previous)}><ChevronLeft size={18}/></button>
@@ -107,7 +112,7 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
         <h2 id="kanji-practice-title">Drawing practice</h2>
         <div className="button-row">
           <button onClick={()=>onKanji(kanjiTarget)}>Stroke order</button>
-          <button className="primary" onClick={()=>setDrawing(true)}><PenLine size={16}/> Draw</button>
+          <button className="primary" onClick={()=>openDraw(kanjiTarget)}><PenLine size={16}/> Draw</button>
         </div>
         <h3>Drawing progress</h3>
         <p className="muted">{progressError?'Drawing progress couldn’t be loaded.':result?
@@ -122,15 +127,14 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
         {relatedLimit<subject.words.length&&<button onClick={()=>setRelatedLimit(value=>value+12)}>Show more words</button>}
       </section>
     </div>
-    {drawing&&<DrawKanji target={kanjiTarget} returnLabel="Back to kanji details" close={()=>setDrawing(false)}/>}
   </>;
   return <>
     <section className="panel browse-controls">
       {tabs}
       <label className="search"><Search size={19}/><input aria-label="Search kanji, readings, or meaning"
-        placeholder="Search kanji, readings, or meaning" value={query} onChange={event=>{setQuery(event.target.value);setLimit(60);}}/></label>
+        placeholder="Search kanji, readings, or meaning" value={query} onChange={event=>{route?.setQuery(event.target.value);setLimit(60);}}/></label>
       <div className="filter-line"><span>Level</span><div className="chips deck-filters">
-        {[0,...LEVELS].map(n=><button key={n} className="pill" aria-pressed={level===n} onClick={()=>{setLevel(n);setLimit(60);}}>{n?'N'+n:'All'}</button>)}
+        {[0,...LEVELS].map(n=><button key={n} className="pill" aria-pressed={level===n} onClick={()=>{route?.setLevel(n);setLimit(60);}}>{n?'N'+n:'All'}</button>)}
       </div></div>
       <small>Levels show where each kanji first appears in Kizami’s vocabulary.</small>
       {dictionaryStatus}

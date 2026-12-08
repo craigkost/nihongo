@@ -2,15 +2,25 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {ChevronLeft,ChevronRight,Hash,Pause,Pencil,Play,RotateCcw,X} from 'lucide-react';
 import {hasKanji} from '../lib/answer';
 import {loadStrokes,type Registry,type StrokeData} from '../lib/data';
+import type {RoutePatch} from '../lib/routes';
 import {reducedMotion} from '../lib/util';
-import {KanjiPicker,useKeys,useScrollLock,type KanjiTarget} from './Common';
+import {KanjiPicker,ShareLink,useKeys,useScrollLock,type KanjiTarget} from './Common';
 import {DrawKanji} from './DrawKanji';
 import {KanjiBrowse} from './KanjiBrowse';
 
-export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>void;registry:Registry}) {
-  const [drawing,setDrawing]=useState(false),[details,setDetails]=useState(false);
+export function Stroke({target,close,registry,onSelect,params,patchRoute}:{
+  target:KanjiTarget;close:()=>void;registry:Registry;onSelect:(index:number)=>void;params:URLSearchParams;
+  patchRoute:(patch:RoutePatch,mode?:'push'|'replace'|'close')=>void;
+}) {
+  const drawing=params.get('panel')==='draw',details=params.get('panel')==='details';
+  const drawText=params.get('drawText');
+  function closePanel() {
+    if (drawing&&drawText) patchRoute({panel:'details',drawAt:undefined,drawText:undefined},'close');
+    else patchRoute({panel:undefined,drawAt:undefined,drawText:undefined,detail:undefined},'close');
+  }
   const detailDialog=useRef<HTMLDialogElement>(null);
-  const [index,setIndex]=useState(target.index),[retry,setRetry]=useState(0);
+  const [retry,setRetry]=useState(0);
+  const index=target.index;
   const [data,setData]=useState<StrokeData|null>(),[error,setError]=useState(false);
   const [count,setCount]=useState(0),[playing,setPlaying]=useState(false),[numbers,setNumbers]=useState(false);
   const heading=useRef<HTMLHeadingElement>(null),activeFrame=useRef<HTMLButtonElement>(null);
@@ -65,9 +75,9 @@ export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>voi
     <div className="drawing-content stroke-content">
       <header className="drawing-header">
         <h1 ref={heading} tabIndex={-1}>Stroke order</h1>
-        <button className="round" onClick={close} aria-label="Close stroke order"><X size={20}/></button>
+        <div className="screen-actions"><ShareLink/><button className="round" onClick={close} aria-label="Close stroke order"><X size={20}/></button></div>
       </header>
-      <KanjiPicker target={target} index={index} onSelect={setIndex}/>
+      <KanjiPicker target={target} index={index} onSelect={onSelect}/>
       {error?<div className="stroke-state"><p>Couldn't load the stroke order for {ch}. Check the connection and try again.</p><button onClick={()=>setRetry(value=>value+1)}>Try again</button></div>:
         data===null?<div className="stroke-state">No stroke order data for {ch}.</div>:!data?<div className="drawing-board stroke-drawing pulse" aria-label="Loading stroke order"/>:
         <><svg className="drawing-board stroke-drawing" role="img" aria-label={`Stroke order for ${ch}`} viewBox="0 0 109 109">
@@ -84,16 +94,18 @@ export function Stroke({target,close,registry}:{target:KanjiTarget;close:()=>voi
           <span>{i+1}</span><svg viewBox="0 0 109 109" aria-hidden="true">{data.s.slice(0,i+1).map((path,j)=><path key={j} className={i===j?'ink recent':'ghost'} d={path}/>)}</svg>
         </button>)}</div></>}
       <div className="stroke-actions" role="group" aria-label="Kanji actions">
-        <button onClick={()=>{setPlaying(false);setDetails(true);}}>Kanji details</button>
-        {data&&!error&&<button onClick={()=>{setPlaying(false);setDrawing(true);}}><Pencil size={16}/> Draw</button>}
+        <button onClick={()=>{setPlaying(false);patchRoute({panel:'details'});}}>Kanji details</button>
+        {data&&!error&&<button onClick={()=>{setPlaying(false);patchRoute({panel:'draw'});}}><Pencil size={16}/> Draw</button>}
       </div>
     </div>
-    {details&&<dialog ref={detailDialog} className="drawing-page" aria-label="Kanji details" onCancel={event=>{event.preventDefault();setDetails(false);}}>
+    {details&&<dialog ref={detailDialog} className="drawing-page" aria-label="Kanji details" onCancel={event=>{event.preventDefault();closePanel();}}>
       <main className="page narrow kanji-from-stroke">
-        <KanjiBrowse registry={registry} initialCharacter={ch} characters={[...new Set(chars.filter(hasKanji))]} backToStroke={()=>setDetails(false)}
-          onKanji={({expression})=>{if (expression!==ch) setIndex(chars.indexOf(expression));setDetails(false);}}/>
+        <KanjiBrowse registry={registry} initialCharacter={params.get('detail')??ch} onCharacter={detail=>patchRoute({detail:detail===ch?undefined:detail},'replace')} characters={[...new Set(chars.filter(hasKanji))]} backToStroke={()=>closePanel()}
+          openDraw={({expression})=>patchRoute({panel:'draw',drawText:expression})}
+          onKanji={({expression})=>{if (expression===ch) closePanel();else patchRoute({panel:undefined,detail:undefined,at:chars.indexOf(expression)||undefined},'replace');}}/>
       </main>
     </dialog>}
-    {drawing&&<DrawKanji target={{...target,index}} returnLabel="Back to stroke order" close={()=>setDrawing(false)}/>}
+    {drawing&&<DrawKanji target={drawText?{expression:drawText,reading:'',index:0}:{...target,index:params.has('drawAt')?Number(params.get('drawAt')):index}}
+      returnLabel={drawText?"Back to kanji details":"Back to stroke order"} close={closePanel} onSelect={drawAt=>patchRoute({drawAt},'replace')}/>}
   </div>;
 }

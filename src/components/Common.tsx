@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Volume2} from 'lucide-react';
+import {Check,Share2,Volume2} from 'lucide-react';
 import {bind,unbind} from 'wanakana';
 import {displayForm,hasKanji} from '../lib/answer';
 import {furigana} from '../lib/furigana';
@@ -103,4 +103,22 @@ export function WordAnswer({word,example,compact=false}:{word:Word;example?:Exam
     <div className="meaning">{word.m.split(/(\([^()]+\))/).map((part,index)=>part.startsWith('(')?<small key={index}>{part}</small>:part)}</div>
     {example&&<ExampleBox example={example} word={word}/>}
   </div>;
+}
+
+export function ShareLink() {
+  const [copied,setCopied]=useState(false);
+  async function share() {
+    const url=location.href;
+    try {
+      if (navigator.share) await navigator.share({url});
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException&&error.name==='AbortError')) window.prompt('Copy this link',url);
+    }
+  }
+  return <button className="round" aria-label={copied?'Link copied':'Share link'} title={copied?'Link copied':'Share link'}
+    onBlur={()=>setCopied(false)} onClick={()=>void share()}>{copied?<Check size={16}/>:<Share2 size={16}/>}</button>;
 }

@@ -395,3 +395,6 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 
 .sentence-credits {margin-top:12px;overflow-wrap:anywhere}
 .sentence-credits ul {display:grid;gap:12px;list-style:none;padding:0}
+
+.browse-tab-row,.screen-actions {display:flex;align-items:center;gap:6px}
+.browse-tab-row {justify-content:space-between}
