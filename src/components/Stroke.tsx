@@ -100,7 +100,7 @@ export function Stroke({target,close,registry,onSelect,params,patchRoute}:{
     </div>
     {details&&<dialog ref={detailDialog} className="drawing-page" aria-label="Kanji details" onCancel={event=>{event.preventDefault();closePanel();}}>
       <main className="page narrow kanji-from-stroke">
-        <KanjiBrowse registry={registry} initialCharacter={params.get('detail')??ch} onCharacter={detail=>patchRoute({detail:detail===ch?undefined:detail},'replace')} characters={[...new Set(chars.filter(hasKanji))]} backToStroke={()=>closePanel()}
+        <KanjiBrowse registry={registry} initialCharacter={params.get('detail')??ch} onCharacter={detail=>patchRoute({detail:detail===ch?undefined:detail},'replace')} characters={[...new Set(chars.filter(hasKanji))]} closeProfile={()=>closePanel()}
           openDraw={({expression})=>patchRoute({panel:'draw',drawText:expression})}
           onKanji={({expression})=>{if (expression===ch) closePanel();else patchRoute({panel:undefined,detail:undefined,at:chars.indexOf(expression)||undefined},'replace');}}/>
       </main>

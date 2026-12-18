@@ -98,7 +98,9 @@ test('Browse quiz persists and the stroke viewer fits and recovers from a failed
   await viewer.getByRole('button',{name:/Tap to reveal/}).click();
   const path='**/kanji/08b70.json';
   await page.route(path,route=>route.abort());
-  await viewer.getByRole('button',{name:'Stroke order for 議'}).first().click();
+  await viewer.getByRole('button',{name:'Kanji details for 議'}).first().click();
+  await expect(page.getByRole('heading',{name:'議',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Stroke order',exact:true}).click();
   const stroke=page.getByRole('dialog',{name:'Kanji stroke order'});
   await expect(stroke.getByText(/Couldn't load the stroke order/)).toBeVisible();
   await page.unroute(path);
@@ -360,7 +362,12 @@ test('stroke order opens drawing on the selected kanji and returns to it',async(
   await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
   await page.locator('.deck-filters').getByRole('button',{name:'Daily',exact:true}).click();
   await page.getByRole('button',{name:'立ち食い',exact:true}).click();
-  await page.getByRole('button',{name:'Stroke order for 立',exact:true}).click();
+  await page.getByRole('button',{name:'Kanji details for 立',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'立',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Close kanji details'}).click();
+  await expect(page.getByRole('dialog',{name:'Word viewer'})).toContainText('立ち食い');
+  await page.getByRole('button',{name:'Kanji details for 立',exact:true}).click();
+  await page.getByRole('button',{name:'Stroke order',exact:true}).click();
   const stroke=page.getByRole('dialog',{name:'Kanji stroke order'});
   await expect(stroke.getByRole('heading',{name:'Stroke order'})).toBeFocused();
   await page.keyboard.press('Tab');

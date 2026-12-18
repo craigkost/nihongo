@@ -9,12 +9,12 @@ import {kanjiSubjects,loadKanjiReadings,type KanjiReading} from '../lib/kanji';
 import {LEVELS} from '../lib/util';
 import {ShareLink,Tag,type OpenKanji} from './Common';
 
-export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,backToStroke,characters,route,openDraw,onCharacter}:{
+export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,closeProfile,characters,route,openDraw,onCharacter}:{
   registry:Registry;tabs?:ReactNode;onKanji:OpenKanji;openWord?:(word:Word,related:Word[])=>void;
   route?:{character?:string;level:number;query:string;select:(character?:string)=>void;setLevel:(level:number)=>void;setQuery:(query:string)=>void};
   openDraw:(target:Parameters<OpenKanji>[0])=>void;
   onCharacter?:(character?:string)=>void;
-  initialCharacter?:string;backToStroke?:()=>void;characters?:string[];
+  initialCharacter?:string;closeProfile?:()=>void;characters?:string[];
 }) {
   const [limit,setLimit]=useState(60);
   const level=route?.level??0,query=route?.query??'';
@@ -89,7 +89,7 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,bac
       onClickCapture={event=>{if (suppressClick.current&&event.detail>0) {event.preventDefault();event.stopPropagation();}}}>
       <header className="drawing-header">
         <h1 tabIndex={-1}>Kanji details</h1>
-        <div className="screen-actions"><ShareLink/><button className="round" aria-label="Close kanji details" onClick={backToStroke??(()=>select())}><X size={20}/></button></div>
+        <div className="screen-actions"><ShareLink/><button className="round" aria-label="Close kanji details" onClick={closeProfile??(()=>select())}><X size={20}/></button></div>
       </header>
       {sequence.length>1&&position>=0&&<div className="kanji-profile-nav" role="group" aria-label="Browse kanji">
         <button className="round" aria-label="Previous kanji" disabled={!previous} onClick={()=>previous&&select(previous)}><ChevronLeft size={18}/></button>

@@ -74,14 +74,14 @@ export function KanjiPicker({target,index,onSelect}:{target:KanjiTarget;index:nu
   </div>;
 }
 export type OpenKanji=(target:KanjiTarget)=>void;
-export function Japanese({expression,reading='',onKanji,ruby=false}:{expression:string;reading?:string;onKanji?:OpenKanji;ruby?:boolean}) {
+export function Japanese({expression,reading='',onKanji,ruby=false,kanjiLabel='Stroke order for'}:{expression:string;reading?:string;onKanji?:OpenKanji;ruby?:boolean;kanjiLabel?:string}) {
   const display=displayForm(expression);
   let index=0;
   const runs=ruby?furigana(expression,reading):[{text:display,rt:undefined}];
   return <span lang="ja">{runs.map(({text,rt},run)=>{
     const content=[...text].map(ch=>{
       const at=index++;
-      return onKanji&&hasKanji(ch)?<button className="inline-kanji" type="button" key={at} aria-label={'Stroke order for '+ch}
+      return onKanji&&hasKanji(ch)?<button className="inline-kanji" type="button" key={at} aria-label={kanjiLabel+' '+ch}
         onClick={event=>{event.stopPropagation();onKanji({expression:display,reading:displayForm(reading),index:at});}}>{ch}</button>:ch;
     });
     return rt?<ruby key={run}>{content}<rt>{rt}</rt></ruby>:<span key={run}>{content}</span>;

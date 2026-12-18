@@ -31,6 +31,7 @@ export function Browse({registry,settings,data,update,onKanji,studyWord,params,p
 }) {
   const tab=params.get('tab')==='kanji'?'kanji':params.get('tab')==='grammar'?'grammar':'words';
   const query=params.get('q')??'',kanji=params.get('kanji')??undefined,wordId=params.get('word');
+  const wordKanji=params.get('wordKanji');
   const defaultDeck=settings.customDecks[0]??'jlpt-n'+settings.vocabLevel;
   const deck=params.get('deck')??defaultDeck;
   const requestedLevel=Number(params.get('level'));
@@ -43,7 +44,7 @@ export function Browse({registry,settings,data,update,onKanji,studyWord,params,p
   function setExpanded(grammar:string) {patchRoute({grammar},grammar?'push':'close');}
   function openWord(entries:Entry[],first:Entry) {
     setViewer(entries);
-    patchRoute({word:first.word.id});
+    patchRoute({word:first.word.id,wordKanji:undefined});
   }
   function closeWord() {
     setViewer(undefined);
@@ -112,8 +113,19 @@ export function Browse({registry,settings,data,update,onKanji,studyWord,params,p
   const first=matched??fallback;
   const wordViewer=wordId&&(first
     ?<Viewer entries={matched?entries:[first]} first={first} settings={settings} update={update}
-      close={closeWord} foot={foot} onKanji={onKanji} onSelect={word=>patchRoute({word},'replace')}/>
+      close={closeWord} foot={foot} onKanji={({expression,index})=>patchRoute({wordKanji:[...expression][index]})} onSelect={word=>patchRoute({word},'replace')}/>
     :<div className="panel" role="status">This word isn’t available on this device. <button onClick={closeWord}>Close</button></div>);
+  if (wordKanji&&first) {
+    const expression=displayForm(first.word.e),reading=displayForm(first.word.r);
+    const characters=kanjiIn(expression);
+    if (characters.includes(wordKanji)) return <main className="page browse-page">
+      <KanjiBrowse registry={registry} initialCharacter={wordKanji} characters={characters}
+        onCharacter={character=>patchRoute({wordKanji:character},'replace')}
+        closeProfile={()=>patchRoute({wordKanji:undefined},'close')}
+        onKanji={({expression:character})=>onKanji({expression,reading,index:[...expression].indexOf(character)})}
+        openDraw={openKanjiDraw} openWord={(word,related)=>openWord(related.map(toEntry),toEntry(word))}/>
+    </main>;
+  }
   if (tab==='kanji') return <main className="page browse-page">
     <KanjiBrowse registry={registry} tabs={tabs} onKanji={onKanji}
       route={{character:kanji,level,query,select:(character)=>patchRoute({kanji:character},!character?'close':kanji?'replace':'push'),
@@ -280,7 +292,7 @@ function Viewer({entries,first,settings,update,close,foot,onKanji,onSelect}:{
             onPointerDown={active?down:undefined} onPointerMove={active?drag:undefined}
             onPointerUp={active?event=>finish(event):undefined} onPointerCancel={active?event=>finish(event,true):undefined}
             onClick={active?event=>{if(!moving&&settings.browseQuiz&&!isControl(event.target)&&performance.now()-lastDrag.current>350) setShown(!shown);}:undefined}>
-            <div className="stage word-stage"><Japanese expression={card.word.e} reading={card.word.r} onKanji={revealed?onKanji:undefined}/></div>
+            <div className="stage word-stage"><Japanese expression={card.word.e} reading={card.word.r} onKanji={revealed?onKanji:undefined} kanjiLabel="Kanji details for"/></div>
             {revealed?<WordAnswer word={card.word} example={card.example}/>:
               <button className="reveal-box" onClick={()=>setShown(true)}><EyeOff size={22}/><strong>Tap to reveal</strong><small>reading · meaning · example</small></button>}
             <div className="viewer-foot">{foot(card,()=>void move(1,true),moving)}</div>
