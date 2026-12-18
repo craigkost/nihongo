@@ -475,3 +475,14 @@ test('shared lists and items reopen in a fresh browser session',async({page,brow
   await expect(other.getByRole('img',{name:'Stroke order for 食'})).toBeVisible();
   await other.close();
 });
+
+test('kanji details opens at the top from a word in a scrolled list',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('button',{name:'Browse'}).click();
+  await page.locator('.deck-filters').getByRole('button',{name:'N5',exact:true}).click();
+  await page.locator('.browse-card').filter({has:page.getByRole('button',{name:/^Draw kanji for/})}).nth(20).locator('.text-open').click();
+  expect(await page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
+  await page.getByRole('button',{name:/^Kanji details for/}).first().click();
+  await expect(page.getByRole('heading',{name:'Kanji details',exact:true})).toBeInViewport();
+  expect(await page.evaluate(()=>window.scrollY)).toBe(0);
+});

@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState,type PointerEvent,type ReactNode} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState,type PointerEvent,type ReactNode} from 'react';
 import {liveQuery} from 'dexie';
 import {ChevronLeft,ChevronRight,PenLine,Search,X} from 'lucide-react';
 import {toHiragana} from 'wanakana';
@@ -23,6 +23,11 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,clo
   const [dictionary,setDictionary]=useState<Record<string,KanjiReading>>(),[readingError,setReadingError]=useState(false),[retry,setRetry]=useState(0);
   const [progress,setProgress]=useState(new Map<string,KanjiProgress>()),[progressError,setProgressError]=useState(false);
   const profile=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    if (!selected) return;
+    const container=profile.current?.closest('dialog')??window;
+    container.scrollTo(0,0);
+  },[selected]);
   const swipe=useRef<{id:number;x:number;y:number}|undefined>(undefined);
   const suppressClick=useRef(false);
   const subjects=useMemo(()=>kanjiSubjects(registry),[registry]);
@@ -64,7 +69,7 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,clo
   function select(character?:string) {
     setRelatedLimit(12);
     if (route) route.select(character); else if (onCharacter) onCharacter(character); else setSelected(character);
-    (profile.current?.closest('dialog')??window).scrollTo(0,0);
+    if (!character) window.scrollTo(0,0);
   }
   function finishSwipe(event:PointerEvent<HTMLDivElement>) {
     const start=swipe.current;
