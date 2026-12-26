@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type PointerEvent as ReactPointerEvent} from 'react';
-import {BookText,CalendarClock,Check,CheckCheck,Clock,Ear,ExternalLink,Eye,Info,Keyboard,PartyPopper,Sparkles,Undo2,X,Zap} from 'lucide-react';
+import {BookText,CalendarClock,Check,CheckCheck,Clock,Ear,Eye,Info,Keyboard,PartyPopper,Sparkles,Undo2,X,Zap} from 'lucide-react';
 import {GRAMMAR_BY_ID} from '../data/grammar';
 import {checkCloze,checkReading,checkWriting,displayForm,type Result} from '../lib/answer';
 import {fillCloze,parseCloze,type GrammarPoint,type Registry} from '../lib/data';
@@ -8,7 +8,7 @@ import {itemsById,nextNewGrammar,nextNewWords,type QueuedWord} from '../lib/queu
 import {formatDuration,LESSON_SIZE,pickStep,summarize,type SessionEvent} from '../lib/session';
 import {activeReviewCards,formatInterval,GRADES,gradeNames,introduceGrammar,introduceWord,introducedToday,learnAhead,previewIntervals,recordReview,undoIntroduce,undoReview} from '../lib/srs';
 import {delay,reducedMotion,tomorrow,useTip} from '../lib/util';
-import {AnswerInput,Audio,ExampleBox,isControl,Japanese,Progress,Tag,useKeys,WordAnswer,type OpenKanji} from './Common';
+import {AnswerInput,Audio,ExampleBox,isControl,Japanese,LearnWithChatGPT,Progress,Tag,useKeys,WordAnswer,type OpenKanji} from './Common';
 
 type Step={type:'word';value:QueuedWord}|{type:'grammar';value:GrammarPoint}|{type:'review';card:StoredCard}|
   {type:'waiting';cards:StoredCard[]}|{type:'done';next?:Date};
@@ -200,16 +200,9 @@ function Intro({step,busy,choose,onKanji}:{
     <div className="chips"><Tag tone="purple">{word?'New word':'New grammar'}</Tag>{step.value.level>0&&<Tag>N{step.value.level}</Tag>}
       {step.type==='word'&&(step.value.deck||step.value.queued)&&<Tag tone="neutral">{step.value.deck??('Missed in placement'+(step.value.byEar?' · known by ear':''))}</Tag>}</div>
     {word&&<><div className="stage word-stage"><Japanese expression={word.e} reading={word.r} onKanji={onKanji}/></div><WordAnswer word={word} example={step.type==='word'?step.value.example:undefined}/></>}
-    {point&&<><div className="stage grammar-stage"><h2 lang="ja">{point.pattern}</h2><div className="meaning">{point.meaning}</div></div><div className="divider"/><p className="muted">{point.notes}</p>{point.examples.map(example=><ExampleBox key={example.jp} example={{...example,jp:fillCloze(example.jp)}}/>)}</>}
+    {point&&<><div className="stage grammar-stage"><h2 lang="ja">{point.pattern}</h2><div className="meaning">{point.meaning}</div></div><div className="divider"/><p className="muted">{point.notes}</p>{point.examples.map(example=><ExampleBox key={example.jp} example={{...example,jp:fillCloze(example.jp)}}/>)}<LearnWithChatGPT item={point}/></>}
     </div><div className="study-actions intro-actions">{options.map(({id,label,effect,icon:Icon})=><button className={selected===id?'primary':selected?'faded':''} disabled={busy} key={id} onClick={()=>pick(id)}>
       {selected===id?<Check size={19}/>:<Icon size={19}/>}<strong>{label}</strong>{tips&&<small>{effect}</small>}</button>)}</div></>;
-}
-
-function LearnWithChatGPT({subject,label,detail}:{subject:string;label:'meaning'|'definition';detail:string}) {
-  const prompt=`help me learn how to use “${subject}” with ${label} “${detail}”. Provide me some example sentences and walk me through them.`;
-  return <button type="button" className="pill" onClick={()=>window.open('https://chatgpt.com/?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer')}>
-    Learn with ChatGPT <ExternalLink size={15}/>
-  </button>;
 }
 
 function Review({card,registry,mode,restored,autoFocus,busy,grade,onKanji}:{
@@ -304,8 +297,7 @@ function Review({card,registry,mode,restored,autoFocus,busy,grade,onKanji}:{
       {face?<div className="grammar-answer"><div className="divider"/><strong>{point.pattern} — {point.meaning}</strong><p>{point.notes}</p>
         {cloze.answers.length>1&&<small>Also accepted: {cloze.answers.slice(1).join('、')}</small>}</div>:
         hint&&<div className="example">{point.pattern} — {point.meaning}</div>}</>}
-    {face&&word&&<LearnWithChatGPT subject={displayForm(word.e)} label="meaning" detail={word.m}/>}
-    {face&&point&&<LearnWithChatGPT subject={point.pattern+' - '+point.meaning} label="definition" detail={point.notes}/>}
+    {face&&point&&<LearnWithChatGPT item={point}/>}
     {!face&&!speed&&<p className="instruction">{card.kind==='read'?(questionTip?'Type the reading (romaji turns into かな)':'Type the reading'):card.kind==='write'?(questionTip?'Write it in kanji (Japanese keyboard), or on paper, then Show answer':'Write it in kanji'):(questionTip?'Type just the missing part (romaji turns into かな)':'Fill in the blank')}</p>}
     </div>
     <div className="study-actions">

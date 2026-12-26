@@ -8,7 +8,7 @@ import {deleteDailyEntry,editDailyEntry,saveDailyEntry,type Item,type Settings} 
 import {customProgress,isStudyable} from '../lib/queue';
 import {activeReviewCards,formatInterval,introduceWord,markKnown,resetItem} from '../lib/srs';
 import {delay,LEVELS,reducedMotion,shuffledFrom} from '../lib/util';
-import {ExampleBox,isControl,Japanese,ShareLink,Tag,useKeys,useScrollLock,WordAnswer,type OpenKanji} from './Common';
+import {ExampleBox,isControl,Japanese,LearnWithChatGPT,ShareLink,Tag,useKeys,useScrollLock,WordAnswer,type OpenKanji} from './Common';
 import {DailyForm} from './DailyForm';
 import type {RoutePatch} from '../lib/routes';
 import {kanjiIn} from '../lib/kanji';
@@ -175,7 +175,7 @@ export function Browse({registry,settings,data,update,onKanji,studyWord,params,p
         const id='g:'+point.id,open=expanded===point.id;
         return <article className="panel browse-card grammar-list-card" key={id} onClick={event=>{if (!isControl(event.target)) setExpanded(open?'':point.id);}}>
           <button className="text-open" aria-expanded={open} onClick={()=>setExpanded(open?'':point.id)}><span lang="ja">{point.pattern}</span><ChevronDown size={18}/></button>
-          <div>{point.meaning}</div>{open&&<><p className="muted">{point.notes}</p>{point.examples.map(example=><ExampleBox key={example.jp} example={{...example,jp:fillCloze(example.jp)}}/>)}</>}
+          <div>{point.meaning}</div>{open&&<><p className="muted">{point.notes}</p>{point.examples.map(example=><ExampleBox key={example.jp} example={{...example,jp:fillCloze(example.jp)}}/>)}<LearnWithChatGPT item={point}/></>}
           <Foot item={data.items.get(id)} level={point.level} known={()=>apply(()=>markKnown(id,point.level))} reset={()=>apply(()=>resetItem(id))}/>
         </article>;
       })}</div>

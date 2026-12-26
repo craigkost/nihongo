@@ -1,11 +1,11 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Check,Share2,Volume2} from 'lucide-react';
+import {Check,ExternalLink,Share2,Volume2} from 'lucide-react';
 import {bind,unbind} from 'wanakana';
 import {displayForm,hasKanji} from '../lib/answer';
 import {furigana} from '../lib/furigana';
 import {findHighlight} from '../lib/highlight';
 import {speak} from '../lib/tts';
-import type {Example,Word} from '../lib/data';
+import type {Example,GrammarPoint,Word} from '../lib/data';
 import {LEVELS} from '../lib/util';
 
 export const isControl=(target:EventTarget|null)=>target instanceof Element&&!!target.closest('button,a,input,select,textarea,label');
@@ -95,6 +95,17 @@ export function ExampleBox({example,word}:{example:Example;word?:Word}) {
     <small>{example.en}</small>
   </div>;
 }
+export function LearnWithChatGPT({item}:{item:Word|GrammarPoint}) {
+  const grammar='pattern' in item;
+  const subject=grammar?item.pattern+' - '+item.meaning:displayForm(item.e);
+  const label=grammar?'definition':'meaning';
+  const detail=grammar?item.notes:item.m;
+  const prompt=`help me learn how to use “${subject}” with ${label} “${detail}”. Provide me some example sentences and walk me through them.`;
+  return <button type="button" className="pill" onClick={()=>window.open('https://chatgpt.com/?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer')}>
+    Learn with ChatGPT <ExternalLink size={15}/>
+  </button>;
+}
+
 export function WordAnswer({word,example,compact=false}:{word:Word;example?:Example;compact?:boolean}) {
   const e=displayForm(word.e),r=displayForm(word.r);
   return <div className={'word-answer'+(compact?' compact':'')}>
@@ -102,6 +113,7 @@ export function WordAnswer({word,example,compact=false}:{word:Word;example?:Exam
     {!compact&&<div className="divider"/>}
     <div className="meaning">{word.m.split(/(\([^()]+\))/).map((part,index)=>part.startsWith('(')?<small key={index}>{part}</small>:part)}</div>
     {example&&<ExampleBox example={example} word={word}/>}
+    {!compact&&<LearnWithChatGPT item={word}/>}
   </div>;
 }
 
