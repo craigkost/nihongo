@@ -175,7 +175,8 @@ export function Browse({registry,settings,data,update,onKanji,studyWord,params,p
         const id='g:'+point.id,open=expanded===point.id;
         return <article className="panel browse-card grammar-list-card" key={id} onClick={event=>{if (!isControl(event.target)) setExpanded(open?'':point.id);}}>
           <button className="text-open" aria-expanded={open} onClick={()=>setExpanded(open?'':point.id)}><span lang="ja">{point.pattern}</span><ChevronDown size={18}/></button>
-          <div>{point.meaning}</div>{open&&<><p className="muted">{point.notes}</p>{point.examples.map(example=><ExampleBox key={example.jp} example={{...example,jp:fillCloze(example.jp)}}/>)}<LearnWithChatGPT item={point}/></>}
+          <div>{point.meaning}</div>{open&&<><p className="muted">{point.notes}</p>{point.examples.map(example=><ExampleBox key={example.jp} example={{...example,jp:fillCloze(example.jp)}}/>)}</>}
+          <LearnWithChatGPT item={point}/>
           <Foot item={data.items.get(id)} level={point.level} known={()=>apply(()=>markKnown(id,point.level))} reset={()=>apply(()=>resetItem(id))}/>
         </article>;
       })}</div>

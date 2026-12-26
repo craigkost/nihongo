@@ -398,3 +398,9 @@ input[type=checkbox] {min-height:0;width:17px;height:17px;accent-color:var(--acc
 
 .browse-tab-row,.screen-actions {display:flex;align-items:center;gap:6px}
 .browse-tab-row {justify-content:space-between}
+
+.pill.learn-chat {width:fit-content;align-self:center;justify-self:center;min-height:36px;padding:6px 12px;gap:6px}
+.compact .learn-chat {justify-self:start}
+.browse-card .learn-chat,.kanji-summary~.learn-chat {margin-top:8px}
+/* OpenAI mark from Simple Icons v13.21.0 */
+.learn-chat span {width:18px;height:18px;background:currentColor;mask:url('./openai.svg') center/contain no-repeat}

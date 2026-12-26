@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Check,ExternalLink,Share2,Volume2} from 'lucide-react';
+import {Check,Share2,Volume2} from 'lucide-react';
 import {bind,unbind} from 'wanakana';
 import {displayForm,hasKanji} from '../lib/answer';
 import {furigana} from '../lib/furigana';
@@ -95,14 +95,24 @@ export function ExampleBox({example,word}:{example:Example;word?:Word}) {
     <small>{example.en}</small>
   </div>;
 }
-export function LearnWithChatGPT({item}:{item:Word|GrammarPoint}) {
+type LearningItem=Word|GrammarPoint|{character:string;meanings?:string[]};
+
+function learningPrompt(item:LearningItem) {
+  if ('character' in item) {
+    const meaning=item.meanings?.length?' with meaning “'+item.meanings.join(', ')+'”':'';
+    return `Help me learn the kanji “${item.character}”${meaning}. Explain its common readings and show me how they work in words and example sentences. Walk me through each example.`;
+  }
   const grammar='pattern' in item;
   const subject=grammar?item.pattern+' - '+item.meaning:displayForm(item.e);
   const label=grammar?'definition':'meaning';
   const detail=grammar?item.notes:item.m;
-  const prompt=`help me learn how to use “${subject}” with ${label} “${detail}”. Provide me some example sentences and walk me through them.`;
-  return <button type="button" className="pill" onClick={()=>window.open('https://chatgpt.com/?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer')}>
-    Learn with ChatGPT <ExternalLink size={15}/>
+  return `help me learn how to use “${subject}” with ${label} “${detail}”. Provide me some example sentences and walk me through them.`;
+}
+
+export function LearnWithChatGPT({item}:{item:LearningItem}) {
+  const prompt=learningPrompt(item);
+  return <button type="button" className="pill learn-chat" aria-label="Learn with ChatGPT" title="Learn with ChatGPT (opens in a new tab)" onClick={()=>window.open('https://chatgpt.com/?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer')}>
+    Learn with <span aria-hidden="true"/>
   </button>;
 }
 
@@ -113,7 +123,7 @@ export function WordAnswer({word,example,compact=false}:{word:Word;example?:Exam
     {!compact&&<div className="divider"/>}
     <div className="meaning">{word.m.split(/(\([^()]+\))/).map((part,index)=>part.startsWith('(')?<small key={index}>{part}</small>:part)}</div>
     {example&&<ExampleBox example={example} word={word}/>}
-    {!compact&&<LearnWithChatGPT item={word}/>}
+    <LearnWithChatGPT item={word}/>
   </div>;
 }
 

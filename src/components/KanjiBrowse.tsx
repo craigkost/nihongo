@@ -7,7 +7,7 @@ import {db,type KanjiProgress} from '../lib/db';
 import type {Registry,Word} from '../lib/data';
 import {kanjiSubjects,loadKanjiReadings,type KanjiReading} from '../lib/kanji';
 import {LEVELS} from '../lib/util';
-import {ShareLink,Tag,type OpenKanji} from './Common';
+import {LearnWithChatGPT,ShareLink,Tag,type OpenKanji} from './Common';
 
 export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,closeProfile,characters,route,openDraw,onCharacter}:{
   registry:Registry;tabs?:ReactNode;onKanji:OpenKanji;openWord?:(word:Word,related:Word[])=>void;
@@ -112,6 +112,7 @@ export function KanjiBrowse({registry,tabs,onKanji,openWord,initialCharacter,clo
           <div><dt>On’yomi</dt><dd lang="ja">{reading?.on.join('、')||'—'}</dd></div>
           <div><dt>Kun’yomi</dt><dd lang="ja">{reading?.kun.join('、')||'—'}</dd></div>
         </dl>
+        <LearnWithChatGPT item={{character:subject.character,meanings:reading?.meanings}}/>
       </section>
       <section className="panel kanji-practice" aria-labelledby="kanji-practice-title">
         <h2 id="kanji-practice-title">Drawing practice</h2>
